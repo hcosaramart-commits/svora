@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SV Live</title>
+<style>
+:root{
+  --bg:#0d0c12; --card:#17161f; --card2:#1f1e2a; --line:#2b2a38;
+  --txt:#f2f1f7; --muted:#9a97ad; --acc:#7c4dff; --acc2:#ff2d78;
+  --ok:#28c76f; --warn:#ffb020; --bad:#ff4757;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1100px 600px at 8% -12%,#241a3f 0%,var(--bg) 58%);color:var(--txt);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.hidden{display:none !important}
+h1,h2,h3,h4{margin:0 0 8px}
+p{margin:0 0 10px}
+.muted{color:var(--muted);font-size:13px}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card.tight{padding:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+input,textarea,select{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);
+  border-radius:12px;padding:11px 12px;font:inherit;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(124,77,255,.18)}
+textarea{resize:vertical;min-height:76px}
+label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 0 6px}
+button{font:inherit;cursor:pointer;border:none}
+.btn{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;padding:11px 16px;border-radius:12px;font-weight:600}
+.btn:active{transform:translateY(1px)}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:10px}
+.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line);padding:10px 14px;border-radius:12px}
+.ghost.sm{padding:6px 10px;font-size:13px;border-radius:10px}
+.danger{background:rgba(255,71,87,.14);color:#ff8b96;border:1px solid rgba(255,71,87,.35);padding:7px 11px;border-radius:10px;font-size:13px}
+.warnbtn{background:rgba(255,176,32,.14);color:#ffc861;border:1px solid rgba(255,176,32,.35);padding:7px 11px;border-radius:10px;font-size:13px}
+.okbtn{background:rgba(40,199,111,.14);color:#6ee7a3;border:1px solid rgba(40,199,111,.35);padding:7px 11px;border-radius:10px;font-size:13px}
+.badge{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+.badge.acc{background:rgba(124,77,255,.18);border-color:rgba(124,77,255,.45);color:#c3aaff}
+.badge.live{background:rgba(255,45,120,.18);border-color:rgba(255,45,120,.5);color:#ff85ab}
+.badge.bad{background:rgba(255,71,87,.16);border-color:rgba(255,71,87,.45);color:#ff9aa4}
+.badge.ok{background:rgba(40,199,111,.16);border-color:rgba(40,199,111,.45);color:#7ff0b0}
+.badge.warn{background:rgba(255,176,32,.16);border-color:rgba(255,176,32,.45);color:#ffcf7a}
+
+/* AUTH */
+#authScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.auth-card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.logo{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-bottom:2px}
+.logo span{background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hint{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.5}
+
+/* HEADER */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(13,12,18,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:760px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;max-width:760px;margin:0 auto;padding:8px 14px 10px}
+.tab{background:transparent;color:var(--muted);padding:8px 12px;border-radius:999px;font-size:14px;white-space:nowrap}
+.tab.on{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+.ava{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:19px;flex:0 0 auto;border:1px solid rgba(255,255,255,.12)}
+.post-head{display:flex;gap:10px;align-items:center}
+.grow{flex:1;min-width:0}
+.name{font-weight:600}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* STAGE */
+.stage{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(150deg,#2a1a44,#3a1030 60%,#160f26);aspect-ratio:16/10;display:grid;place-items:center}
+.stage .who{text-align:center}
+.stage .who b{font-size:20px;display:block}
+#camBox video{width:100%;height:100%;object-fit:cover;display:block}
+.live-tag{position:absolute;top:10px;left:10px;background:#ff2d78;color:#fff;font-size:11px;font-weight:700;
+  padding:4px 9px;border-radius:999px;letter-spacing:.08em}
+.viewers{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);font-size:12px;padding:4px 9px;border-radius:999px}
+.comments{max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.cmt{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:14px}
+.cmt b{font-size:13px;color:#c3aaff}
+
+/* LISTS */
+.item{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:none}
+.grid{display:grid;gap:10px}
+@media(min-width:640px){.grid.two{grid-template-columns:1fr 1fr}}
+.podium{display:grid;gap:8px}
+.pod{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.rank{width:26px;text-align:center;font-weight:700;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.sec-title{display:flex;align-items:center;gap:8px;margin:22px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);background:#fff;color:#12111a;font-weight:600;
+  padding:11px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:88vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.banner{background:rgba(124,77,255,.12);border:1px solid rgba(124,77,255,.35);border-radius:14px;padding:11px 13px;margin-bottom:10px;font-size:14px}
+.banner b{color:#c3aaff}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<section id="authScreen">
+  <div class="auth-card">
+    <div class="logo">SV<span>Live</span></div>
+    <div class="muted" style="margin-bottom:16px">Réseau social de lives — accès par identifiant</div>
+    <form onsubmit="doLogin();return false">
+      <label>Identifiant</label>
+      <input id="loginId" autocomplete="username" placeholder="Ton identifiant" />
+      <label>Mot de passe</label>
+      <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••" />
+      <div style="height:14px"></div>
+      <button class="btn" id="btnLogin" style="width:100%" type="submit">Se connecter</button>
+    </form>
+    <div style="height:10px"></div>
+    <button class="ghost" style="width:100%" onclick="toggleRegister()">Créer un compte</button>
+    <div id="registerBox" class="hidden" style="margin-top:14px">
+      <label>Identifiant (lettres et chiffres)</label>
+      <input id="regId" placeholder="ex : Neya" />
+      <label>Mot de passe</label>
+      <input id="regPass" type="password" placeholder="4 caractères minimum" />
+      <div style="height:12px"></div>
+      <button class="btn" style="width:100%" onclick="doRegister()">Valider l'inscription</button>
+    </div>
+    <div class="hint">Accès sur identifiant et mot de passe. Les comptes sont créés par l’administrateur ou via « Créer un compte ».</div>
+  </div>
+</section>
+
+<section id="appScreen" class="hidden">
+  <div class="topbar">
+    <div class="in">
+      <div class="logo" style="font-size:20px;margin:0">SV<span>Live</span></div>
+      <div class="grow"></div>
+      <span id="whoBadge" class="badge acc"></span>
+      <button class="ghost sm" onclick="doLogout()">Quitter</button>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </div>
+  <main class="wrap" id="view"></main>
+</section>
+
+<script>
+/* ===================== STATE ===================== */
+const KEY='svlive_v1';
+const DAY=86400000;
+function uid(){return Math.random().toString(36).slice(2,9)}
+function now(){return Date.now()}
+
+function seed(){
+  const t=now();
+  return {
+    users:[
+      {id:'SV', name:'SV', pass:'2768', role:'admin', avatar:'👑', color:'#7c4dff',
+       bio:'Administration SV Live : modération, classements, événements.', banned:false,
+       followers:['Lina']},
+      {id:'Lina', name:'Lina', pass:'1234', role:'user', avatar:'🎤', color:'#ff2d78',
+       bio:'Musique en live tous les soirs 🎧', banned:false, followers:['Marco','Neya','SV']},
+      {id:'Marco', name:'Marco', pass:'1234', role:'user', avatar:'🎮', color:'#28c76f',
+       bio:'Gaming, réactions et débats.', banned:false, followers:['Lina']},
+      {id:'Neya', name:'Neya', pass:'1234', role:'user', avatar:'🎨', color:'#ffb020',
+       bio:'Dessins et ateliers en direct.', banned:false, followers:['Lina','Marco']}
+    ],
+    posts:[
+      {id:uid(), author:'Lina', text:'Ce soir 21h : set live 100% sons afro 🔥 abonnez-vous pour ne pas rater le début.', likes:['Marco','Neya'], at:t-3600000},
+      {id:uid(), author:'Marco', text:'Je passe bientôt en live dès que j’ai 3 abonnés… lâchez l’abonnement 🙏', likes:['Lina'], at:t-5400000},
+      {id:uid(), author:'Neya', text:'Nouveau dessin terminé, je le montre en live cette semaine ✏️', likes:['Lina','Marco'], at:t-9000000}
+    ],
+    lives:[
+      {id:uid(), host:'Lina', title:'Set musical du soir', status:'live', viewers:128, startedAt:t-1800000,
+       comments:[{author:'Marco', text:'Ça envoie 🔥', at:t-600000},{author:'Neya', text:'Le son est parfait', at:t-300000}]}
+    ],
+    messages:[
+      {id:uid(), from:'SV', to:'all', text:'Bienvenue sur SV Live. Rappel : un live nécessite plus de 2 abonnés (3 minimum).', at:t-2*DAY}
+    ],
+    events:[
+      {id:uid(), title:'Classement de la semaine', kind:'ranking', desc:'Les créateurs les plus suivis de la semaine.', prize:'Badge Or + mise en avant sur la page d’accueil', endsAt:t+5*DAY, active:true},
+      {id:uid(), title:'Défi : 30 minutes en live', kind:'reward', desc:'Le live le plus long de la semaine est récompensé.', prize:'500 points SV', endsAt:t+9*DAY, active:true}
+    ],
+    session:null
+  };
+}
+let S=null, tab='feed', roomId=null, camStream=null, tick=null, msgFilter='all';
+function load(){
+  try{const raw=localStorage.getItem(KEY); if(raw){const o=JSON.parse(raw); if(o&&o.users&&o.users.length) return o;}}catch(e){}
+  const s=seed(); try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){} return s;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ===================== HELPERS ===================== */
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function val(id){const el=document.getElementById(id);return el?el.value:''}
+function me(){return S.users.find(u=>u.id===S.session)||null}
+function user(id){return S.users.find(u=>u.id===id)||null}
+function canLive(u){return !!u && u.followers.length>2}
+function ago(t){const d=Math.max(0,now()-t),m=Math.floor(d/60000);
+  if(m<1)return "à l'instant"; if(m<60)return 'il y a '+m+' min';
+  const h=Math.floor(m/60); if(h<24)return 'il y a '+h+' h';
+  return 'il y a '+Math.floor(h/24)+' j'}
+function day(t){return new Date(t).toLocaleDateString('fr-FR',{day:'2-digit',month:'short'})}
+function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('on');
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2600)}
+function ava(u,size){const s=size||38;return '<div class="ava" style="width:'+s+'px;height:'+s+'px;background:'+(u?u.color:'#444')+'">'+(u?u.avatar:'?')+'</div>'}
+function ranking(){return S.users.slice().sort((a,b)=>b.followers.length-a.followers.length)}
+
+/* ===================== AUTH ===================== */
+function toggleRegister(){document.getElementById('registerBox').classList.toggle('hidden')}
+function doLogin(){
+  const b=document.getElementById('btnLogin');
+  if(b){b.disabled=true;b.textContent='Connexion…'}
+  const id=val('loginId').trim(), pass=val('loginPass');
+  const u=S.users.find(x=>x.id.toLowerCase()===id.toLowerCase());
+  if(!u||u.pass!==pass){if(b){b.disabled=false;b.textContent='Se connecter'}toast('Identifiant ou mot de passe incorrect');return}
+  if(u.banned){if(b){b.disabled=false;b.textContent='Se connecter'}toast('Ce compte est banni par l’administration');return}
+  S.session=u.id; save(); tab='feed'; render(); toast('Connecté : '+u.name);
+  setTimeout(()=>{const x=document.getElementById('btnLogin');if(x){x.disabled=false;x.textContent='Se connecter'}},400);
+}
+function doRegister(){
+  const id=val('regId').trim(), pass=val('regPass');
+  if(!/^[A-Za-z0-9_]{3,16}$/.test(id)){toast('Identifiant : 3 à 16 lettres ou chiffres, sans caractère spécial');return}
+  if(pass.length<4){toast('Mot de passe : 4 caractères minimum');return}
+  if(user(id)){toast('Cet identifiant existe déjà');return}
+  const palette=['#7c4dff','#ff2d78','#28c76f','#ffb020','#22b8cf','#e8590c'];
+  S.users.push({id:id,name:id,pass:pass,role:'user',avatar:'🙂',color:palette[S.users.length%palette.length],
+    bio:'Nouveau sur SV Live.',banned:false,followers:[]});
+  save(); S.session=id; tab='feed'; render(); toast('Compte créé, bienvenue '+id);
+}
+function doLogout(){camStop();S.session=null;save();render();toast('Déconnecté')}
+
+/* ===================== RENDER ===================== */
+function render(){
+  const u=me();
+  const auth=document.getElementById('authScreen'), app=document.getElementById('appScreen');
+  if(!u){auth.classList.remove('hidden');app.classList.add('hidden');return}
+  auth.classList.add('hidden');app.classList.remove('hidden');
+  document.getElementById('whoBadge').textContent=(u.role==='admin'?'👑 ':'')+u.name;
+  renderTabs(); renderView();
+}
+function renderTabs(){
+  const u=me();
+  const items=[['feed','Fil'],['lives','Lives'],['events','Événements'],['profile','Mon profil']];
+  if(u.role==='admin') items.push(['admin','Admin']);
+  document.getElementById('tabs').innerHTML=items.map(it=>
+    '<button class="tab '+(tab===it[0]||(tab==='room'&&it[0]==='lives')?'on':'')+'" onclick="go(\''+it[0]+'\')">'+it[1]+'</button>'
+  ).join('');
+}
+function go(t){tab=t; if(t==='lives') roomId=null; if(t!=='room') camStop(); render();}
+function renderView(){
+  if(tick){clearInterval(tick);tick=null}
+  const u=me(); if(!u)return;
+  const v=document.getElementById('view');
+  if(tab==='feed') v.innerHTML=viewFeed(u);
+  else if(tab==='lives') v.innerHTML=viewLives(u);
+  else if(tab==='room') v.innerHTML=viewRoom(u);
+  else if(tab==='events') v.innerHTML=viewEvents(u);
+  else if(tab==='profile') v.innerHTML=viewProfile(u);
+  else if(tab==='admin') v.innerHTML=(u.role==='admin')?viewAdmin(u):viewFeed(u);
+  if(tab==='room') startTick();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ---------- FEED ---------- */
+function viewFeed(u){
+  const msgs=S.messages.filter(m=>m.to==='all'||m.to===u.id).slice(-4).reverse();
+  const posts=S.posts.slice().sort((a,b)=>b.at-a.at);
+  let h='';
+  if(msgs.length){
+    h+='<div class="sec-title">Messages de l’administration</div>';
+    h+=msgs.map(m=>'<div class="banner"><b>'+esc(m.from)+'</b> · '+ago(m.at)+'<br>'+esc(m.text)+'</div>').join('');
+  }
+  h+='<div class="card"><div class="post-head" style="margin-bottom:10px">'+ava(u)+
+     '<div class="grow"><b>'+esc(u.name)+'</b><div class="muted">'+u.followers.length+' abonné(s)</div></div></div>';
+  h+='<textarea id="postText" placeholder="Publie quelque chose pour gagner des abonnés…"></textarea>'+
+     '<div style="height:10px"></div><div class="between"><span class="muted">'+u.followers.length+' abonné(s)</span>'+
+     '<button class="btn sm" onclick="createPost()">Publier</button></div></div>';
+  h+='<div class="sec-title">Fil d’actualité</div>';
+  if(!posts.length) h+='<div class="card muted">Aucune publication pour le moment.</div>';
+  h+=posts.map(p=>{
+    const a=user(p.author)||{name:p.author,avatar:'?',color:'#444'};
+    const liked=p.likes.indexOf(u.id)>=0;
+    const isMe=p.author===u.id;
+    const following=!isMe&&a.followers&&a.followers.indexOf(u.id)>=0;
+    return '<div class="card"><div class="post-head">'+ava(a)+
+      '<div class="grow"><div class="name ell">'+esc(a.name)+(a.role==='admin'?' <span class="badge acc">admin</span>':'')+'</div>'+
+      '<div class="muted">@'+esc(p.author)+' · '+ago(p.at)+'</div></div>'+
+      (isMe?'':'<button class="'+(following?'okbtn':'btn sm')+'" onclick="toggleSub(\''+p.author+'\')">'+(following?'Abonné ✓':'S’abonner')+'</button>')+
+      '</div><p style="margin:10px 0 8px">'+esc(p.text)+'</p>'+
+      '<div class="row"><button class="ghost sm" onclick="like(\''+p.id+'\')">'+(liked?'❤️':'🤍')+' '+p.likes.length+'</button>'+
+      '<span class="muted">'+(user(p.author)?user(p.author).followers.length:0)+' abonnés</span></div></div>';
+  }).join('');
+  return h;
+}
+function createPost(){
+  const u=me(), tx=val('postText').trim();
+  if(tx.length<2){toast('Écris un texte un peu plus long');return}
+  S.posts.push({id:uid(),author:u.id,text:tx,likes:[],at:now()});
+  save(); renderView(); toast('Publication envoyée');
+}
+function like(id){
+  const u=me(), p=S.posts.find(x=>x.id===id); if(!p)return;
+  const i=p.likes.indexOf(u.id);
+  if(i>=0)p.likes.splice(i,1); else p.likes.push(u.id);
+  save(); renderView();
+}
+function toggleSub(targetId){
+  const u=me(), t=user(targetId); if(!u||!t||t.id===u.id)return;
+  const i=t.followers.indexOf(u.id);
+  if(i>=0){t.followers.splice(i,1);toast('Désabonné de '+t.name)}
+  else{t.followers.push(u.id);toast('Abonné à '+t.name)}
+  save(); render();
+}
+
+/* ---------- LIVES ---------- */
+function viewLives(u){
+  const mine=S.lives.find(l=>l.host===u.id&&(l.status==='live'||l.status==='suspended'));
+  const list=S.lives.filter(l=>l.status==='live'||l.status==='suspended').sort((a,b)=>b.startedAt-a.startedAt);
+  const n=u.followers.length;
+  let h='';
+  h+='<div class="card"><div class="between"><div><b>Lancer un live</b><div class="muted">Condition : plus de 2 abonnés (3 minimum).</div></div>'+
+     '<span class="badge '+(n>2?'ok':'warn')+'">'+n+' abonné(s)</span></div>';
+  if(n>2){
+    h+='<div style="height:12px"></div><input id="liveTitle" placeholder="Titre de ton live" />'+
+       '<div style="height:10px"></div><button class="btn" onclick="startLive()">Passer en live</button>';
+  }else{
+    h+='<div style="height:12px"></div><div class="banner" style="margin:0">Il te manque <b>'+(3-n)+'</b> abonné(s) pour débloquer les lives. Publie des posts pour en gagner.</div>';
+  }
+  if(mine){
+    h+='<div style="height:12px"></div><div class="between"><span class="muted">Ton live : '+esc(mine.title)+'</span>'+
+       '<div class="row"><button class="ghost sm" onclick="openRoom(\''+mine.id+'\')">Ouvrir</button>'+
+       '<button class="danger" onclick="endLive(\''+mine.id+'\')">Terminer</button></div></div>';
+  }
+  h+='</div>';
+  h+='<div class="sec-title">Lives en cours</div>';
+  if(!list.length) h+='<div class="card muted">Aucun live en ce moment.</div>';
+  h+=list.map(l=>{
+    const host=user(l.host)||{name:l.host,avatar:'?',color:'#444'};
+    const badge=l.status==='suspended'?'<span class="badge bad">suspendu</span>':'<span class="badge live">● LIVE</span>';
+    return '<div class="card"><div class="post-head">'+ava(host)+'<div class="grow"><div class="name ell">'+esc(l.title)+'</div>'+
+      '<div class="muted">'+esc(host.name)+' · '+ago(l.startedAt)+'</div></div>'+badge+'</div>'+
+      '<div class="row" style="margin-top:10px"><span class="muted">👁 '+l.viewers+' spectateurs · '+l.comments.length+' commentaires</span>'+
+      '<div class="grow"></div><button class="btn sm" onclick="openRoom(\''+l.id+'\')">'+(l.status==='suspended'?'Voir':'Regarder')+'</button></div></div>';
+  }).join('');
+  return h;
+}
+function startLive(){
+  const u=me();
+  if(!canLive(u)){toast('Il faut plus de 2 abonnés pour lancer un live');return}
+  const t=val('liveTitle').trim()||('Live de '+u.name);
+  const l={id:uid(),host:u.id,title:t,status:'live',viewers:0,startedAt:now(),comments:[]};
+  S.lives.unshift(l); save(); tab='room'; roomId=l.id; render(); toast('Tu es en live');
+}
+function openRoom(id){roomId=id; tab='room'; render();}
+function endLive(id){
+  const u=me();
+  const l=S.lives.find(x=>x.id===id); if(!l)return;
+  if(l.host!==u.id&&u.role!=='admin')return;
+  l.status='ended'; camStop(); save(); tab='lives'; roomId=null; render(); toast('Live terminé');
+}
+function viewRoom(u){
+  const l=S.lives.find(x=>x.id===roomId);
+  if(!l||l.status==='ended'){tab='lives';return viewLives(u)}
+  const host=user(l.host)||{name:l.host,avatar:'?',color:'#444'};
+  const isHost=l.host===u.id;
+  let h='<button class="ghost sm" onclick="go(\'lives\')" style="margin-bottom:10px">← Retour aux lives</button>';
+  h+='<div class="stage"><div id="camBox" style="position:absolute;inset:0;display:grid;place-items:center">'+
+     '<div class="who">'+ava(host,64)+'<b style="margin-top:8px">'+esc(host.name)+'</b>'+
+     '<span class="muted">'+(isHost?'Ta caméra est inactive':'En direct')+'</span></div></div>'+
+     '<div class="live-tag">'+(l.status==='suspended'?'SUSPENDU':'● LIVE')+'</div>'+
+     '<div class="viewers" id="viewersBox">👁 '+l.viewers+'</div></div>';
+  h+='<div class="card" style="margin-top:12px"><div class="between"><div><b>'+esc(l.title)+'</b>'+
+     '<div class="muted">'+esc(host.name)+' · démarré '+ago(l.startedAt)+'</div></div>'+
+     (isHost?'<button class="danger" onclick="endLive(\''+l.id+'\')">Terminer</button>':'')+'</div>';
+  if(isHost) h+='<div style="height:10px"></div><button class="ghost sm" onclick="toggleCam()">Activer / couper ma caméra</button>';
+  if(l.status==='suspended') h+='<div class="banner" style="margin-top:10px">Ce live a été suspendu par l’administration.</div>';
+  h+='</div>';
+  h+='<div class="card"><div class="sec-title" style="margin-top:0">Commentaires</div><div class="comments" id="cmtList">';
+  h+= l.comments.length? l.comments.map(c=>'<div class="cmt"><b>'+esc(c.author)+'</b> · '+ago(c.at)+'<br>'+esc(c.text)+'</div>').join('')
+    : '<div class="muted">Sois le premier à commenter.</div>';
+  h+='</div>';
+  if(l.status!=='suspended'){
+    h+='<form onsubmit="return addComment(\''+l.id+'\')" class="row" style="gap:8px">'+
+       '<input id="cmt" placeholder="Écrire un commentaire…" style="flex:1"/>'+
+       '<button class="btn sm" type="submit">Envoyer</button></form>';
+  }
+  h+='</div>';
+  return h;
+}
+function addComment(id){
+  const u=me(), tx=val('cmt').trim();
+  const l=S.lives.find(x=>x.id===id);
+  if(!l)return false;
+  if(!tx){toast('Commentaire vide');return false}
+  l.comments.push({author:u.name,text:tx,at:now()});
+  save(); renderView(); setTimeout(()=>{const el=document.getElementById('cmtList');if(el)el.scrollTop=el.scrollHeight},30);
+  return false;
+}
+function startTick(){
+  const l=S.lives.find(x=>x.id===roomId); if(!l)return;
+  tick=setInterval(()=>{
+    const cur=S.lives.find(x=>x.id===roomId);
+    if(!cur||cur.status!=='live'){clearInterval(tick);tick=null;return}
+    cur.viewers+=Math.floor(Math.random()*3);
+    const box=document.getElementById('viewersBox'); if(box)box.textContent='👁 '+cur.viewers;
+    save();
+  },4000);
+}
+
+/* ---------- CAMERA ---------- */
+function camStop(){
+  if(camStream){camStream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});camStream=null}
+}
+async function toggleCam(){
+  const box=document.getElementById('camBox'); if(!box)return;
+  if(camStream){camStop();
+    box.innerHTML='<div class="who"><b>Caméra coupée</b><span class="muted">Clique à nouveau pour activer</span></div>';
+    return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    toast('Caméra non disponible ici (nécessite https ou localhost)');return}
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    const v=document.createElement('video');
+    v.autoplay=true;v.muted=true;v.playsInline=true;v.srcObject=camStream;
+    box.innerHTML='';box.appendChild(v);
+  }catch(e){toast('Accès caméra refusé : '+e.message)}
+}
+
+/* ---------- EVENTS ---------- */
+function viewEvents(u){
+  const ev=S.events.filter(e=>e.active);
+  let h='<div class="sec-title" style="margin-top:0">Événements en cours</div>';
+  if(!ev.length) h+='<div class="card muted">Aucun événement pour le moment.</div>';
+  h+=ev.map(e=>'<div class="card"><div class="between"><b>'+esc(e.title)+'</b>'+
+    '<span class="badge '+(e.kind==='ranking'?'acc':'warn')+'">'+(e.kind==='ranking'?'classement':'événement')+'</span></div>'+
+    '<p style="margin:8px 0">'+esc(e.desc)+'</p>'+
+    '<div class="row"><span class="badge ok">🏆 '+esc(e.prize)+'</span><span class="muted">Fin : '+day(e.endsAt)+'</span></div></div>').join('');
+  h+='<div class="sec-title">Classement général</div>';
+  h+='<div class="card"><div class="podium">';
+  h+=ranking().map((x,i)=>{
+    const m=i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1);
+    return '<div class="pod"><div class="rank">'+m+'</div>'+ava(x,32)+
+      '<div class="grow"><div class="name ell">'+esc(x.name)+'</div><div class="muted">'+x.followers.length+' abonnés</div></div>'+
+      (x.id===u.id?'<span class="badge acc">toi</span>':'<button class="ghost sm" onclick="toggleSub(\''+x.id+'\')">'+
+        (x.followers.indexOf(u.id)>=0?'Abonné ✓':'S’abonner')+'</button>')+'</div>';
+  }).join('');
+  h+='</div></div>';
+  return h;
+}
+
+/* ---------- PROFILE ---------- */
+function viewProfile(u){
+  const posts=S.posts.filter(p=>p.author===u.id).length;
+  const lives=S.lives.filter(l=>l.host===u.id).length;
+  let h='<div class="card"><div class="post-head" style="margin-bottom:12px">'+ava(u,54)+
+    '<div class="grow"><div class="name">'+esc(u.name)+' '+(u.role==='admin'?'<span class="badge acc">admin</span>':'')+'</div>'+
+    '<div class="muted">@'+esc(u.id)+'</div></div></div>'+
+    '<p class="muted">'+esc(u.bio)+'</p>'+
+    '<div class="row"><span class="badge">'+u.followers.length+' abonnés</span><span class="badge">'+posts+' posts</span>'+
+    '<span class="badge">'+lives+' lives</span><span class="badge '+(canLive(u)?'ok':'warn')+'">'+
+    (canLive(u)?'lives débloqués':'lives verrouillés')+'</span></div></div>';
+  h+='<div class="card"><b>Modifier mon profil</b>'+
+     '<label>Nom affiché</label><input id="pfName" value="'+esc(u.name)+'"/>'+
+     '<label>Bio</label><textarea id="pfBio">'+esc(u.bio)+'</textarea>'+
+     '<div style="height:12px"></div><button class="btn sm" onclick="saveProfile()">Enregistrer</button></div>';
+  const mine=S.posts.filter(p=>p.author===u.id).sort((a,b)=>b.at-a.at);
+  h+='<div class="sec-title">Mes publications</div>';
+  h+= mine.length? mine.map(p=>'<div class="card tight"><div class="muted">'+ago(p.at)+'</div>'+esc(p.text)+
+      '<div class="muted" style="margin-top:6px">❤️ '+p.likes.length+'</div></div>').join('')
+    : '<div class="card muted">Aucune publication.</div>';
+  return h;
+}
+function saveProfile(){
+  const u=me(), n=val('pfName').trim();
+  if(n.length<2){toast('Nom trop court');return}
+  u.name=n; u.bio=val('pfBio').trim(); save(); render(); toast('Profil mis à jour');
+}
+
+/* ---------- ADMIN ---------- */
+function viewAdmin(u){
+  let h='<div class="banner">Tu es connecté en <b>administrateur</b>. Toutes les actions sont immédiates et persistantes.</div>';
+  /* users */
+  h+='<div class="sec-title" style="margin-top:0">Comptes</div><div class="card">';
+  h+='<div style="overflow-x:auto"><table><tr><th>Compte</th><th>Abonnés</th><th>Statut</th><th>Actions</th></tr>';
+  h+=S.users.map(x=>'<tr><td><div class="row" style="gap:8px;flex-wrap:nowrap">'+ava(x,28)+
+    '<div><div class="name ell">'+esc(x.name)+'</div><div class="muted">@'+esc(x.id)+(x.role==='admin'?' · admin':'')+'</div></div></div></td>'+
+    '<td>'+x.followers.length+'</td>'+
+    '<td>'+(x.banned?'<span class="badge bad">banni</span>':'<span class="badge ok">actif</span>')+'</td>'+
+    '<td><div class="row" style="gap:6px">'+
+    (x.role==='admin'?'<span class="muted">protégé</span>':
+      '<button class="'+(x.banned?'okbtn':'danger')+'" onclick="adminBan(\''+x.id+'\')">'+(x.banned?'Débannir':'Bannir')+'</button>')+
+    '<button class="ghost sm" onclick="adminPick(\''+x.id+'\')">Modifier</button></div></td></tr>').join('');
+  h+='</table></div>';
+  h+='<div style="height:14px"></div><b>Modifier un profil</b>'+
+     '<label>Compte</label><select id="admUser" onchange="adminPick(this.value)">'+
+     S.users.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' (@'+esc(x.id)+')</option>').join('')+'</select>'+
+     '<label>Nom affiché</label><input id="admName" placeholder="Nom"/>'+
+     '<label>Bio</label><textarea id="admBio" placeholder="Bio du compte"></textarea>'+
+     '<div style="height:12px"></div><button class="btn sm" onclick="adminSaveProfile()">Enregistrer le profil</button>';
+  h+='</div>';
+  /* lives */
+  h+='<div class="sec-title">Lives</div><div class="card">';
+  const lives=S.lives.filter(l=>l.status!=='ended');
+  if(!lives.length) h+='<div class="muted">Aucun live actif.</div>';
+  else{
+    h+='<div style="overflow-x:auto"><table><tr><th>Live</th><th>Statut</th><th>Actions</th></tr>';
+    h+=lives.map(l=>'<tr><td><div class="name ell">'+esc(l.title)+'</div><div class="muted">'+esc(l.host)+' · '+ago(l.startedAt)+'</div></td>'+
+      '<td><span class="badge '+(l.status==='live'?'live':'bad')+'">'+(l.status==='live'?'en direct':'suspendu')+'</span></td>'+
+      '<td><div class="row" style="gap:6px">'+
+      (l.status==='live'?'<button class="warnbtn" onclick="adminSuspend(\''+l.id+'\')">Suspendre</button>'
+        :'<button class="okbtn" onclick="adminResume(\''+l.id+'\')">Reprendre</button>')+
+      '<button class="danger" onclick="endLive(\''+l.id+'\')">Arrêter</button></div></td></tr>').join('');
+    h+='</table></div>';
+  }
+  h+='</div>';
+  /* messages */
+  h+='<div class="sec-title">Message administratif</div><div class="card">'+
+     '<label>Destinataire</label><select id="msgTo"><option value="all">Tous les membres</option>'+
+     S.users.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select>'+
+     '<label>Message</label><textarea id="msgText" placeholder="Annonce, avertissement, information…"></textarea>'+
+     '<div style="height:12px"></div><button class="btn sm" onclick="adminMessage()">Envoyer</button>';
+  const lates=S.messages.slice(-5).reverse();
+  if(lates.length){
+    h+='<div style="height:12px"></div>'+lates.map(m=>'<div class="item"><div class="grow"><div class="muted">'+
+      (m.to==='all'?'Tous':'@'+esc(m.to))+' · '+ago(m.at)+'</div>'+esc(m.text)+'</div></div>').join('');
+  }
+  h+='</div>';
+  /* events */
+  h+='<div class="sec-title">Créer un événement</div><div class="card">'+
+     '<label>Titre</label><input id="evTitle" placeholder="ex : Classement du mois"/>'+
+     '<label>Type</label><select id="evKind"><option value="ranking">Classement des lives</option>'+
+     '<option value="reward">Événement récompensé</option></select>'+
+     '<label>Description</label><textarea id="evDesc" placeholder="Règles et objectif"></textarea>'+
+     '<label>Récompense</label><input id="evPrize" placeholder="ex : Badge Or + 500 points"/>'+
+     '<label>Durée (jours)</label><input id="evDays" type="number" min="1" value="7"/>'+
+     '<div style="height:12px"></div><button class="btn sm" onclick="adminEvent()">Créer l’événement</button>'+
+     '<div style="height:14px"></div>';
+  h+=S.events.map(e=>'<div class="item"><div class="grow"><div class="name">'+esc(e.title)+
+    ' <span class="badge '+(e.active?'ok':'bad')+'">'+(e.active?'actif':'inactif')+'</span></div>'+
+    '<div class="muted">'+esc(e.prize)+' · fin '+day(e.endsAt)+'</div></div>'+
+    '<button class="ghost sm" onclick="adminToggleEvent(\''+e.id+'\')">'+(e.active?'Désactiver':'Activer')+'</button>'+
+    '<button class="danger" onclick="adminDelEvent(\''+e.id+'\')">Supprimer</button></div>').join('');
+  h+='</div>';
+  h+='<div class="sec-title">Maintenance</div><div class="card">'+
+     '<div class="between"><span class="muted">Réinitialiser toutes les données de démonstration.</span>'+
+     '<button class="danger" onclick="resetDemo()">Réinitialiser</button></div></div>';
+  return h;
+}
+function adminPick(id){
+  const x=user(id); if(!x)return;
+  const s=document.getElementById('admUser'); if(s)s.value=id;
+  const n=document.getElementById('admName'); if(n)n.value=x.name;
+  const b=document.getElementById('admBio'); if(b)b.value=x.bio;
+}
+function adminSaveProfile(){
+  const id=val('admUser'), x=user(id);
+  if(!x){toast('Compte introuvable');return}
+  const n=val('admName').trim();
+  if(n.length<2){toast('Nom trop court');return}
+  x.name=n; x.bio=val('admBio').trim();
+  save(); render(); toast('Profil de '+n+' modifié');
+}
+function adminBan(id){
+  const x=user(id); if(!x||x.role==='admin'){toast('Compte administrateur protégé');return}
+  x.banned=!x.banned;
+  if(x.banned){S.lives.forEach(l=>{if(l.host===id&&l.status==='live')l.status='suspended'})}
+  save(); render(); toast(x.banned?x.name+' banni':x.name+' rétabli');
+}
+function adminSuspend(id){
+  const l=S.lives.find(x=>x.id===id); if(!l)return;
+  l.status='suspended'; save(); render(); toast('Live suspendu');
+}
+function adminResume(id){
+  const l=S.lives.find(x=>x.id===id); if(!l)return;
+  l.status='live'; save(); render(); toast('Live repris');
+}
+function adminMessage(){
+  const txt=val('msgText').trim(), to=val('msgTo');
+  if(txt.length<3){toast('Message trop court');return}
+  S.messages.push({id:uid(),from:'SV',to:to,text:txt,at:now()});
+  const el=document.getElementById('msgText'); if(el)el.value='';
+  save(); render(); toast('Message envoyé');
+}
+function adminEvent(){
+  const t=val('evTitle').trim();
+  if(t.length<3){toast('Titre trop court');return}
+  const days=Math.max(1,parseInt(val('evDays'),10)||7);
+  S.events.push({id:uid(),title:t,kind:val('evKind'),desc:val('evDesc').trim()||'Événement SV Live.',
+    prize:val('evPrize').trim()||'Récompense à définir',endsAt:now()+days*DAY,active:true});
+  save(); render(); toast('Événement créé');
+}
+function adminToggleEvent(id){
+  const e=S.events.find(x=>x.id===id); if(!e)return;
+  e.active=!e.active; save(); render();
+}
+function adminDelEvent(id){
+  S.events=S.events.filter(x=>x.id!==id); save(); render(); toast('Événement supprimé');
+}
+function resetDemo(){
+  if(!confirm('Réinitialiser toutes les données (comptes, posts, lives, événements) ?'))return;
+  try{localStorage.removeItem(KEY)}catch(e){}
+  S=load(); tab='feed'; roomId=null; render(); toast('Données réinitialisées');
+}
+
+/* ===================== BOOT ===================== */
+try{
+  S=load();
+  if(S.session&&!user(S.session))S.session=null;
+  render();
+}catch(err){
+  document.body.innerHTML='<div style="padding:26px;font-family:system-ui;color:#f2f1f7;background:#0d0c12;min-height:100vh">'+
+    '<h2>SV Live</h2><p>Le site n’a pas pu démarrer dans ce lecteur.</p>'+
+    '<p style="color:#9a97ad">Ouvre le fichier dans Chrome ou Safari, ou utilise le lien en ligne.</p>'+
+    '<p style="color:#9a97ad;font-size:12px">Détail : '+err.message+'</p></div>';
+}
+</script>
+</body>
+</html>
