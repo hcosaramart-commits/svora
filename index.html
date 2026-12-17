@@ -147,15 +147,14 @@ function seed(){
   const t=now();
   return {
     users:[
-      {id:'SV', name:'SV', pass:'2768', role:'admin', avatar:'👑', color:'#7c4dff',
-       bio:'Administration SV Live : modération, classements, événements.', banned:false,
-       followers:['Lina']},
-      {id:'Lina', name:'Lina', pass:'1234', role:'user', avatar:'🎤', color:'#ff2d78',
-       bio:'Musique en live tous les soirs 🎧', banned:false, followers:['Marco','Neya','SV']},
-      {id:'Marco', name:'Marco', pass:'1234', role:'user', avatar:'🎮', color:'#28c76f',
-       bio:'Gaming, réactions et débats.', banned:false, followers:['Lina']},
-      {id:'Neya', name:'Neya', pass:'1234', role:'user', avatar:'🎨', color:'#ffb020',
-       bio:'Dessins et ateliers en direct.', banned:false, followers:['Lina','Marco']}
+      {id:'SV', name:'SV', role:'admin', passHash:'a3447f509334e58ae06839921878baf80fed747c3f13227fb4d16cd84b5452cf', avatar:'👑', color:'#7c4dff',
+       bio:'Administration SV Live : modération, abonnés, classements, événements.', banned:false, subs:1},
+      {id:'Lina', name:'Lina', role:'user', passHash:'a15d7f2b090e28045415b98548a684fb562a61b8debcf836340e8722f8ead2cd', avatar:'🎤', color:'#ff2d78',
+       bio:'Musique en live tous les soirs 🎧', banned:false, subs:3},
+      {id:'Marco', name:'Marco', role:'user', passHash:'a15d7f2b090e28045415b98548a684fb562a61b8debcf836340e8722f8ead2cd', avatar:'🎮', color:'#28c76f',
+       bio:'Gaming, réactions et débats.', banned:false, subs:1},
+      {id:'Neya', name:'Neya', role:'user', passHash:'a15d7f2b090e28045415b98548a684fb562a61b8debcf836340e8722f8ead2cd', avatar:'🎨', color:'#ffb020',
+       bio:'Dessins et ateliers en direct.', banned:false, subs:2}
     ],
     posts:[
       {id:uid(), author:'Lina', text:'Ce soir 21h : set live 100% sons afro 🔥 abonnez-vous pour ne pas rater le début.', likes:['Marco','Neya'], at:t-3600000},
@@ -188,7 +187,7 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 function val(id){const el=document.getElementById(id);return el?el.value:''}
 function me(){return S.users.find(u=>u.id===S.session)||null}
 function user(id){return S.users.find(u=>u.id===id)||null}
-function canLive(u){return !!u && u.followers.length>2}
+function canLive(u){return !!u && (u.subs||0)>2}
 function ago(t){const d=Math.max(0,now()-t),m=Math.floor(d/60000);
   if(m<1)return "à l'instant"; if(m<60)return 'il y a '+m+' min';
   const h=Math.floor(m/60); if(h<24)return 'il y a '+h+' h';
@@ -197,7 +196,64 @@ function day(t){return new Date(t).toLocaleDateString('fr-FR',{day:'2-digit',mon
 function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('on');
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2600)}
 function ava(u,size){const s=size||38;return '<div class="ava" style="width:'+s+'px;height:'+s+'px;background:'+(u?u.color:'#444')+'">'+(u?u.avatar:'?')+'</div>'}
-function ranking(){return S.users.slice().sort((a,b)=>b.followers.length-a.followers.length)}
+function ranking(){return S.users.slice().sort((a,b)=>(b.subs||0)-(a.subs||0))}
+
+function sha256hex(str){
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const bytes=[];
+  for(let i=0;i<str.length;i++){
+    const c=str.charCodeAt(i);
+    if(c<0x80)bytes.push(c);
+    else if(c<0x800)bytes.push(0xc0|(c>>6),0x80|(c&63));
+    else if(c<0xd800||c>=0xe000)bytes.push(0xe0|(c>>12),0x80|((c>>6)&63),0x80|(c&63));
+    else{const c2=str.charCodeAt(++i);const cp=0x10000+(((c&0x3ff)<<10)|(c2&0x3ff));
+      bytes.push(0xf0|(cp>>18),0x80|((cp>>12)&63),0x80|((cp>>6)&63),0x80|(cp&63))}
+  }
+  const bitLen=bytes.length*8;
+  bytes.push(0x80);
+  while(bytes.length%64!==56)bytes.push(0);
+  bytes.push(0,0,0,0,(bitLen>>>24)&255,(bitLen>>>16)&255,(bitLen>>>8)&255,bitLen&255);
+  const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let off=0;off<bytes.length;off+=64){
+    const w=new Array(64);
+    for(let i=0;i<16;i++)w[i]=(bytes[off+i*4]<<24)|(bytes[off+i*4+1]<<16)|(bytes[off+i*4+2]<<8)|bytes[off+i*4+3];
+    for(let i=16;i<64;i++){
+      const s0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3);
+      const s1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)|0;
+    }
+    let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(let i=0;i<64;i++){
+      const S1=rr(e,6)^rr(e,11)^rr(e,25);
+      const ch=(e&f)^(~e&g);
+      const t1=(h+S1+ch+K[i]+w[i])|0;
+      const S0=rr(a,2)^rr(a,13)^rr(a,22);
+      const mj=(a&b)^(a&c)^(b&c);
+      const t2=(S0+mj)|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    H=[(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
+  }
+  return H.map(x=>('00000000'+(x>>>0).toString(16)).slice(-8)).join('');
+}
+function hashPass(p){return sha256hex('sv1|'+p)}
+function migrate(){
+  let changed=false;
+  for(const u of S.users){
+    if(typeof u.pass==='string'){u.passHash=hashPass(u.pass);delete u.pass;changed=true}
+    if(typeof u.subs!=='number'){u.subs=Array.isArray(u.followers)?u.followers.length:0;changed=true}
+    if(u.followers){delete u.followers;changed=true}
+  }
+  if(changed)save();
+}
 
 /* ===================== AUTH ===================== */
 function toggleRegister(){document.getElementById('registerBox').classList.toggle('hidden')}
@@ -206,10 +262,12 @@ function doLogin(){
   if(b){b.disabled=true;b.textContent='Connexion…'}
   const id=val('loginId').trim(), pass=val('loginPass');
   const u=S.users.find(x=>x.id.toLowerCase()===id.toLowerCase());
-  if(!u||u.pass!==pass){if(b){b.disabled=false;b.textContent='Se connecter'}toast('Identifiant ou mot de passe incorrect');return}
-  if(u.banned){if(b){b.disabled=false;b.textContent='Se connecter'}toast('Ce compte est banni par l’administration');return}
+  const ok=u?(u.passHash===hashPass(pass)):false;
+  const reset=()=>{const x=document.getElementById('btnLogin');if(x){x.disabled=false;x.textContent='Se connecter'}};
+  if(!u||!ok){reset();toast('Identifiant ou mot de passe incorrect');return}
+  if(u.banned){reset();toast('Ce compte est banni par l’administration');return}
   S.session=u.id; save(); tab='feed'; render(); toast('Connecté : '+u.name);
-  setTimeout(()=>{const x=document.getElementById('btnLogin');if(x){x.disabled=false;x.textContent='Se connecter'}},400);
+  setTimeout(reset,400);
 }
 function doRegister(){
   const id=val('regId').trim(), pass=val('regPass');
@@ -217,8 +275,8 @@ function doRegister(){
   if(pass.length<4){toast('Mot de passe : 4 caractères minimum');return}
   if(user(id)){toast('Cet identifiant existe déjà');return}
   const palette=['#7c4dff','#ff2d78','#28c76f','#ffb020','#22b8cf','#e8590c'];
-  S.users.push({id:id,name:id,pass:pass,role:'user',avatar:'🙂',color:palette[S.users.length%palette.length],
-    bio:'Nouveau sur SV Live.',banned:false,followers:[]});
+  S.users.push({id:id,name:id,role:'user',passHash:hashPass(pass),avatar:'🙂',
+    color:palette[S.users.length%palette.length],bio:'Nouveau sur SV Live.',banned:false,subs:0});
   save(); S.session=id; tab='feed'; render(); toast('Compte créé, bienvenue '+id);
 }
 function doLogout(){camStop();S.session=null;save();render();toast('Déconnecté')}
@@ -265,9 +323,9 @@ function viewFeed(u){
     h+=msgs.map(m=>'<div class="banner"><b>'+esc(m.from)+'</b> · '+ago(m.at)+'<br>'+esc(m.text)+'</div>').join('');
   }
   h+='<div class="card"><div class="post-head" style="margin-bottom:10px">'+ava(u)+
-     '<div class="grow"><b>'+esc(u.name)+'</b><div class="muted">'+u.followers.length+' abonné(s)</div></div></div>';
+     '<div class="grow"><b>'+esc(u.name)+'</b><div class="muted">'+(u.subs||0)+' abonné(s)</div></div></div>';
   h+='<textarea id="postText" placeholder="Publie quelque chose pour gagner des abonnés…"></textarea>'+
-     '<div style="height:10px"></div><div class="between"><span class="muted">'+u.followers.length+' abonné(s)</span>'+
+     '<div style="height:10px"></div><div class="between"><span class="muted">'+(u.subs||0)+' abonné(s)</span>'+
      '<button class="btn sm" onclick="createPost()">Publier</button></div></div>';
   h+='<div class="sec-title">Fil d’actualité</div>';
   if(!posts.length) h+='<div class="card muted">Aucune publication pour le moment.</div>';
@@ -275,14 +333,12 @@ function viewFeed(u){
     const a=user(p.author)||{name:p.author,avatar:'?',color:'#444'};
     const liked=p.likes.indexOf(u.id)>=0;
     const isMe=p.author===u.id;
-    const following=!isMe&&a.followers&&a.followers.indexOf(u.id)>=0;
     return '<div class="card"><div class="post-head">'+ava(a)+
       '<div class="grow"><div class="name ell">'+esc(a.name)+(a.role==='admin'?' <span class="badge acc">admin</span>':'')+'</div>'+
       '<div class="muted">@'+esc(p.author)+' · '+ago(p.at)+'</div></div>'+
-      (isMe?'':'<button class="'+(following?'okbtn':'btn sm')+'" onclick="toggleSub(\''+p.author+'\')">'+(following?'Abonné ✓':'S’abonner')+'</button>')+
       '</div><p style="margin:10px 0 8px">'+esc(p.text)+'</p>'+
       '<div class="row"><button class="ghost sm" onclick="like(\''+p.id+'\')">'+(liked?'❤️':'🤍')+' '+p.likes.length+'</button>'+
-      '<span class="muted">'+(user(p.author)?user(p.author).followers.length:0)+' abonnés</span></div></div>';
+      '<span class="badge">'+(user(p.author)?(user(p.author).subs||0):0)+' abonnés</span></div></div>';
   }).join('');
   return h;
 }
@@ -298,21 +354,23 @@ function like(id){
   if(i>=0)p.likes.splice(i,1); else p.likes.push(u.id);
   save(); renderView();
 }
-function toggleSub(targetId){
-  const u=me(), t=user(targetId); if(!u||!t||t.id===u.id)return;
-  const i=t.followers.indexOf(u.id);
-  if(i>=0){t.followers.splice(i,1);toast('Désabonné de '+t.name)}
-  else{t.followers.push(u.id);toast('Abonné à '+t.name)}
-  save(); render();
+function adminBump(id,delta){
+  const x=user(id); if(!x)return;
+  x.subs=Math.max(0,(x.subs||0)+delta); save(); render(); toast(x.name+' : '+(x.subs||0)+' abonnés');
+}
+function adminSetSubs(){
+  const id=val('subUser'), n=parseInt(val('subCount'),10), x=user(id);
+  if(!x||isNaN(n)||n<0){toast('Valeur invalide');return}
+  x.subs=n; save(); render(); toast(x.name+' : '+n+' abonnés');
 }
 
 /* ---------- LIVES ---------- */
 function viewLives(u){
   const mine=S.lives.find(l=>l.host===u.id&&(l.status==='live'||l.status==='suspended'));
   const list=S.lives.filter(l=>l.status==='live'||l.status==='suspended').sort((a,b)=>b.startedAt-a.startedAt);
-  const n=u.followers.length;
+  const n=u.subs||0;
   let h='';
-  h+='<div class="card"><div class="between"><div><b>Lancer un live</b><div class="muted">Condition : plus de 2 abonnés (3 minimum).</div></div>'+
+  h+='<div class="card"><div class="between"><div><b>Lancer un live</b><div class="muted">Condition : plus de 2 abonnés (3 minimum), attribués par l’administration.</div></div>'+
      '<span class="badge '+(n>2?'ok':'warn')+'">'+n+' abonné(s)</span></div>';
   if(n>2){
     h+='<div style="height:12px"></div><input id="liveTitle" placeholder="Titre de ton live" />'+
@@ -434,9 +492,8 @@ function viewEvents(u){
   h+=ranking().map((x,i)=>{
     const m=i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1);
     return '<div class="pod"><div class="rank">'+m+'</div>'+ava(x,32)+
-      '<div class="grow"><div class="name ell">'+esc(x.name)+'</div><div class="muted">'+x.followers.length+' abonnés</div></div>'+
-      (x.id===u.id?'<span class="badge acc">toi</span>':'<button class="ghost sm" onclick="toggleSub(\''+x.id+'\')">'+
-        (x.followers.indexOf(u.id)>=0?'Abonné ✓':'S’abonner')+'</button>')+'</div>';
+      '<div class="grow"><div class="name ell">'+esc(x.name)+'</div><div class="muted">'+(x.subs||0)+' abonnés</div></div>'+
+      (x.id===u.id?'<span class="badge acc">toi</span>':'')+'</div>';
   }).join('');
   h+='</div></div>';
   return h;
@@ -450,13 +507,18 @@ function viewProfile(u){
     '<div class="grow"><div class="name">'+esc(u.name)+' '+(u.role==='admin'?'<span class="badge acc">admin</span>':'')+'</div>'+
     '<div class="muted">@'+esc(u.id)+'</div></div></div>'+
     '<p class="muted">'+esc(u.bio)+'</p>'+
-    '<div class="row"><span class="badge">'+u.followers.length+' abonnés</span><span class="badge">'+posts+' posts</span>'+
+    '<div class="row"><span class="badge">'+(u.subs||0)+' abonnés</span><span class="badge">'+posts+' posts</span>'+
     '<span class="badge">'+lives+' lives</span><span class="badge '+(canLive(u)?'ok':'warn')+'">'+
     (canLive(u)?'lives débloqués':'lives verrouillés')+'</span></div></div>';
   h+='<div class="card"><b>Modifier mon profil</b>'+
      '<label>Nom affiché</label><input id="pfName" value="'+esc(u.name)+'"/>'+
      '<label>Bio</label><textarea id="pfBio">'+esc(u.bio)+'</textarea>'+
      '<div style="height:12px"></div><button class="btn sm" onclick="saveProfile()">Enregistrer</button></div>';
+  h+='<div class="card"><b>Changer mon mot de passe</b>'+
+     '<label>Mot de passe actuel</label><input id="pwOld" type="password" autocomplete="current-password"/>'+
+     '<label>Nouveau mot de passe</label><input id="pwNew" type="password" placeholder="6 caractères minimum"/>'+
+     '<label>Confirmation</label><input id="pwNew2" type="password"/>'+
+     '<div style="height:12px"></div><button class="btn sm" onclick="changePass()">Mettre à jour</button></div>';
   const mine=S.posts.filter(p=>p.author===u.id).sort((a,b)=>b.at-a.at);
   h+='<div class="sec-title">Mes publications</div>';
   h+= mine.length? mine.map(p=>'<div class="card tight"><div class="muted">'+ago(p.at)+'</div>'+esc(p.text)+
@@ -470,6 +532,15 @@ function saveProfile(){
   u.name=n; u.bio=val('pfBio').trim(); save(); render(); toast('Profil mis à jour');
 }
 
+function changePass(){
+  const u=me();
+  if(hashPass(val('pwOld'))!==u.passHash){toast('Mot de passe actuel incorrect');return}
+  const n1=val('pwNew'), n2=val('pwNew2');
+  if(n1.length<6){toast('6 caractères minimum');return}
+  if(n1!==n2){toast('Les deux mots de passe ne correspondent pas');return}
+  u.passHash=hashPass(n1); save(); render(); toast('Mot de passe mis à jour');
+}
+
 /* ---------- ADMIN ---------- */
 function viewAdmin(u){
   let h='<div class="banner">Tu es connecté en <b>administrateur</b>. Toutes les actions sont immédiates et persistantes.</div>';
@@ -478,7 +549,7 @@ function viewAdmin(u){
   h+='<div style="overflow-x:auto"><table><tr><th>Compte</th><th>Abonnés</th><th>Statut</th><th>Actions</th></tr>';
   h+=S.users.map(x=>'<tr><td><div class="row" style="gap:8px;flex-wrap:nowrap">'+ava(x,28)+
     '<div><div class="name ell">'+esc(x.name)+'</div><div class="muted">@'+esc(x.id)+(x.role==='admin'?' · admin':'')+'</div></div></div></td>'+
-    '<td>'+x.followers.length+'</td>'+
+    '<td>'+(x.subs||0)+'</td>'+
     '<td>'+(x.banned?'<span class="badge bad">banni</span>':'<span class="badge ok">actif</span>')+'</td>'+
     '<td><div class="row" style="gap:6px">'+
     (x.role==='admin'?'<span class="muted">protégé</span>':
@@ -519,6 +590,18 @@ function viewAdmin(u){
       (m.to==='all'?'Tous':'@'+esc(m.to))+' · '+ago(m.at)+'</div>'+esc(m.text)+'</div></div>').join('');
   }
   h+='</div>';
+  /* abonnés */
+  h+='<div class="sec-title">Abonnés (attribution admin)</div><div class="card">'+
+     '<div class="muted" style="margin-bottom:10px">Seule l’administration attribue les abonnés. Un créateur peut lancer un live à partir de 3 abonnés.</div>'+
+     '<label>Compte</label><select id="subUser">'+S.users.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' ('+(x.subs||0)+')</option>').join('')+'</select>'+
+     '<label>Nombre d’abonnés à attribuer</label><input id="subCount" type="number" min="0" value="3"/>'+
+     '<div style="height:12px"></div><button class="btn sm" onclick="adminSetSubs()">Définir ce nombre</button>'+
+     '<div style="height:14px"></div><table><tr><th>Compte</th><th>Abonnés</th><th>Réglage rapide</th></tr>'+
+     S.users.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(x.subs||0)+'</td><td><div class="row" style="gap:6px">'+
+       '<button class="okbtn" onclick="adminBump(\''+x.id+'\',1)">+1</button>'+
+       '<button class="okbtn" onclick="adminBump(\''+x.id+'\',5)">+5</button>'+
+       '<button class="warnbtn" onclick="adminBump(\''+x.id+'\',-1)">−1</button></div></td></tr>').join('')+
+     '</table></div>';
   /* events */
   h+='<div class="sec-title">Créer un événement</div><div class="card">'+
      '<label>Titre</label><input id="evTitle" placeholder="ex : Classement du mois"/>'+
@@ -597,8 +680,10 @@ function resetDemo(){
 }
 
 /* ===================== BOOT ===================== */
+(async function(){
 try{
   S=load();
+  migrate();
   if(S.session&&!user(S.session))S.session=null;
   render();
 }catch(err){
@@ -607,6 +692,7 @@ try{
     '<p style="color:#9a97ad">Ouvre le fichier dans Chrome ou Safari, ou utilise le lien en ligne.</p>'+
     '<p style="color:#9a97ad;font-size:12px">Détail : '+err.message+'</p></div>';
 }
+})();
 </script>
 </body>
 </html>
