@@ -936,11 +936,13 @@ async function pullRemote(){
 try{
   let remote=null; try{ remote=await sbRead(); }catch(e){}
   S=load();
+  let useRemote=false;
   if(remote&&remote.doc&&Array.isArray(remote.doc.users)&&remote.doc.users.length){
-    S=remote.doc; SB_TS=remote.updated_at||null; SB_LAST=JSON.stringify(remote.doc); S.session=null;
-  }else{
-    await sbWrite(docOf(S));
+    const w=function(o){return ((o.users||[]).length)+((o.posts||[]).length)+((o.lives||[]).length)};
+    useRemote = w(remote.doc) >= w(S);
+    if(useRemote){ S=remote.doc; SB_TS=remote.updated_at||null; SB_LAST=JSON.stringify(remote.doc); S.session=null; }
   }
+  if(!useRemote){ await sbWrite(docOf(S)); }
   try{ migrate(); }catch(e){}
   if(S.session&&!user(S.session))S.session=null;
   render();
