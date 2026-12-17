@@ -189,6 +189,34 @@ padding:11px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.2
 <script>
 /* ===================== STATE ===================== */
 const KEY='svlive_v1', VERSION=5, DAY=86400000;
+/* --- stockage partagé entre appareils : Supabase, clé publique --- */
+const SB_URL='https://kvtweqmovgbqugtmhgkh.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2dHdlcW1vdmdicXVndG1oZ2toIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MzQ3MTEsImV4cCI6MjExMzExMDcxMX0.nG4kHlKqQLNSaeec-OCRZkYOg8lY-dGiXhgQEJSDqz8';
+const SB_H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
+let SB_TS=null, SB_PUSH_T=null, SB_LAST='';
+function docOf(o){const c2={};for(const k in o){if(k!=='session')c2[k]=o[k]}return c2}
+async function sbRead(){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/sv_state?id=eq.main&select=doc,updated_at',{headers:SB_H,cache:'no-store'});
+    if(!r.ok)return null;
+    const a=await r.json();
+    return (a&&a[0])?a[0]:null;
+  }catch(e){return null}
+}
+async function sbWrite(doc){
+  try{
+    const st=new Date().toISOString();
+    const up=await fetch(SB_URL+'/rest/v1/sv_state?id=eq.main',{method:'PATCH',headers:{...SB_H,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify({doc:doc,updated_at:st})});
+    if(up.ok){const a=await up.json(); if(Array.isArray(a)&&a.length){SB_TS=st;return true}}
+    const ins=await fetch(SB_URL+'/rest/v1/sv_state',{method:'POST',headers:{...SB_H,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({id:'main',doc:doc,updated_at:st})});
+    if(ins.ok){SB_TS=st;return true}
+    return false;
+  }catch(e){return false}
+}
+function sbSchedule(){
+  if(SB_PUSH_T)clearTimeout(SB_PUSH_T);
+  SB_PUSH_T=setTimeout(function(){SB_PUSH_T=null;const d=docOf(S);SB_LAST=JSON.stringify(d);sbWrite(d)},500);
+}
 function uid(){return Math.random().toString(36).slice(2,9)}
 function now(){return Date.now()}
 
@@ -220,7 +248,7 @@ function load(){
 }
 function save(){
   try{const copy={};for(const k in S)copy[k]=S[k];copy.session=null;
-    localStorage.setItem(KEY,JSON.stringify(copy));return true}
+    localStorage.setItem(KEY,JSON.stringify(copy));sbSchedule();return true}
   catch(e){
     if(!save._warned){save._warned=true;
       try{setTimeout(function(){toast('Mémoire du navigateur bloquée : les changements ne seront pas gardés')},80)}catch(x){}}
@@ -887,21 +915,43 @@ function adminDelEvent(id){S.events=S.events.filter(x=>x.id!==id);save();render(
 function resetDemo(){
   if(!confirm('Réinitialiser toutes les données (comptes, posts, lives, événements) ?'))return;
   try{localStorage.removeItem(KEY)}catch(e){}
-  S=load(); migrate(); tab='feed'; roomId=null; profileId=null; render(); toast('Données réinitialisées');
+  S=load(); migrate(); save(); tab='feed'; roomId=null; profileId=null; render(); toast('Données réinitialisées');
 }
 
 /* ===================== BOOT ===================== */
+async function pullRemote(){
+  if(document.hidden||tab==='room'||SB_PUSH_T)return;
+  const ae=document.activeElement;
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'))return;
+  const r=await sbRead(); if(!r||!r.doc||!Array.isArray(r.doc.users))return;
+  if(SB_TS&&r.updated_at&&r.updated_at<=SB_TS)return;
+  const j=JSON.stringify(r.doc); if(j===SB_LAST)return;
+  SB_LAST=j; if(r.updated_at)SB_TS=r.updated_at;
+  const sess=S?S.session:null;
+  S=r.doc; S.session=sess;
+  try{localStorage.setItem(KEY,JSON.stringify(docOf(r.doc)))}catch(e){}
+  render();
+}
+(async function(){
 try{
+  let remote=null; try{ remote=await sbRead(); }catch(e){}
   S=load();
+  if(remote&&remote.doc&&Array.isArray(remote.doc.users)&&remote.doc.users.length){
+    S=remote.doc; SB_TS=remote.updated_at||null; SB_LAST=JSON.stringify(remote.doc); S.session=null;
+  }else{
+    await sbWrite(docOf(S));
+  }
   try{ migrate(); }catch(e){}
   if(S.session&&!user(S.session))S.session=null;
   render();
+  setInterval(pullRemote,5000);
 }catch(err){
   document.body.innerHTML='<div style="padding:26px;font-family:system-ui;color:#f2f1f7;background:#0d0c12;min-height:100vh">'+
     '<h2>SV</h2><p>Le site n’a pas pu démarrer dans ce lecteur.</p>'+
     '<p style="color:#9a97ad">Ouvre le lien dans Chrome ou Safari.</p>'+
     '<p style="color:#9a97ad;font-size:12px">Détail : '+err.message+'</p></div>';
 }
+})();
 </script>
 </body>
 </html>
