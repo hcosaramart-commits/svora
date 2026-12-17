@@ -56,7 +56,7 @@ border:1px solid rgba(255,255,255,.12);object-fit:cover;overflow:hidden}
 .name{font-weight:600}
 .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .link{background:none;color:inherit;padding:0;text-align:left}
-.stage{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(150deg,#2a1a44,#3a1030 60%,#160f26);
+.stage{position:relative;border-radius:16px;overflow:hidden;background:#101018;
 aspect-ratio:16/10;display:grid;place-items:center}
 .stage .who{text-align:center}
 .stage .who b{font-size:20px;display:block;margin-top:6px}
@@ -90,12 +90,15 @@ letter-spacing:.08em;color:var(--muted)}
 body.live-mode .topbar,body.live-mode .tabs{display:none}
 body.live-mode .wrap{max-width:none;padding:0}
 .live{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
-.live .bg{position:absolute;inset:0;background:linear-gradient(160deg,#241a3f,#3a1030 55%,#0b0a10)}
+.live .bg{position:absolute;inset:0;background:#101018}
 .live .bg video{width:100%;height:100%;object-fit:cover;display:block}
 .live .placeholder{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:8px;text-align:center}
 .live .placeholder b{font-size:20px}
 .live .top{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:flex-start;
-padding:12px 12px 34px;background:linear-gradient(rgba(0,0,0,.62),transparent)}
+padding:calc(10px + env(safe-area-inset-top)) 12px 34px;background:linear-gradient(rgba(0,0,0,.55),transparent);z-index:3}
+.live .close{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;width:44px;height:44px;border-radius:50%;
+background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:18px;display:grid;place-items:center;z-index:5}
+.live .top{padding-left:64px}
 .live .host{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);
 padding:4px 10px 4px 4px;border-radius:999px;backdrop-filter:blur(8px);max-width:62%}
 .live .hname{font-size:13px;font-weight:700;line-height:1.1}
@@ -105,8 +108,8 @@ padding:6px 10px;border-radius:999px;white-space:nowrap}
 .live .follow.on{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25)}
 .live .meta{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .live .vcount{background:rgba(0,0,0,.5);color:#fff;font-size:12px;padding:5px 9px;border-radius:999px}
-.live .bottom{position:relative;padding:0 12px 16px;display:flex;flex-direction:column;gap:10px;
-background:linear-gradient(transparent,rgba(0,0,0,.72) 55%)}
+.live .bottom{position:relative;padding:0 12px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;
+background:linear-gradient(transparent,rgba(0,0,0,.78) 55%);max-height:66vh;overflow-y:auto;z-index:3}
 .live .ltitle{font-weight:700;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .live .cmts{max-height:34vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-top:6px}
 .live .c{background:rgba(0,0,0,.5);border-radius:14px;padding:6px 11px;font-size:13px;max-width:88%;align-self:flex-start;backdrop-filter:blur(4px)}
@@ -376,6 +379,10 @@ function renderView(){
   else if(tab==='events') v.innerHTML=viewEvents(u);
   else if(tab==='profile') v.innerHTML=viewProfile(u,profileId);
   else if(tab==='admin') v.innerHTML=(u.role==='admin')?viewAdmin(u):viewFeed(u);
+  if(tab!=='room'){
+    document.body.classList.remove('live-mode');
+    const old=document.querySelector('.live'); if(old&&old.parentNode)old.parentNode.removeChild(old);
+  }
   if(tab==='room'){document.body.classList.add('live-mode');setTimeout(attachCam,0)}
   else{document.body.classList.remove('live-mode')}
   if(tab==='room') startTick();
@@ -522,7 +529,8 @@ function viewRoom(u){
     (isHost?'<div class="placeholder"><b>Caméra inactive</b><span class="muted">Appuie sur 🎥 en bas</span></div>'
            :'<div class="placeholder">'+ava(host,86)+'<b>'+esc(host.name)+'</b><span class="muted">en direct</span></div>')+
     '</div>';
-  h+='<div class="top"><button class="ico" onclick="go(\'lives\')" title="Fermer">✕</button>'+
+  h+='<button class="close" onclick="go(\'lives\')" title="Fermer le live">✕</button>'+
+     '<div class="top">'+
      '<div class="host">'+ava(host,30)+'<div><div class="hname">'+esc(host.name)+'</div>'+
      '<div class="hsub">'+subsOf(host)+' abonnés</div></div>'+
      (isHost?'':'<button class="follow '+(amFollower(host)?'on':'')+'" onclick="toggleFollow(\''+esc(host.id)+'\')">'+(amFollower(host)?'Abonné':'S’abonner')+'</button>')+
