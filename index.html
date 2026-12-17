@@ -167,7 +167,14 @@ function load(){
   }catch(e){}
   const s=seed(); try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){} return s;
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));return true}
+  catch(e){
+    if(!save._warned){save._warned=true;
+      try{setTimeout(function(){toast('Mémoire du navigateur bloquée : les changements ne seront pas gardés')},80)}catch(x){}}
+    return false;
+  }
+}
 
 /* ===================== HELPERS ===================== */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -259,7 +266,6 @@ function migrate(){
     if(typeof u.pass==='string'){u.passHash=hashPass(u.pass);delete u.pass;changed=true}
     if(!Array.isArray(u.follows)){u.follows=Array.isArray(u.followers)?u.followers.slice():[];if(u.followers)delete u.followers;changed=true}
     if('subs' in u){delete u.subs;changed=true}
-    if('subsExtra' in u){delete u.subsExtra;changed=true}
     if(typeof u.avatar!=='string'||!u.avatar){u.avatar='🙂';changed=true}
     if(typeof u.color!=='string'||!u.color){u.color='#7c4dff';changed=true}
     if(typeof u.subsExtra!=='number'){u.subsExtra=0;changed=true}
