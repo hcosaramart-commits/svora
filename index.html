@@ -85,6 +85,45 @@ letter-spacing:.08em;color:var(--muted)}
 .colors{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .color{width:32px;height:32px;border-radius:50%;border:2px solid transparent}
 .color.on{border-color:#fff}
+
+body.live-mode .topbar,body.live-mode .tabs{display:none}
+body.live-mode .wrap{max-width:none;padding:0}
+.live{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.live .bg{position:absolute;inset:0;background:linear-gradient(160deg,#241a3f,#3a1030 55%,#0b0a10)}
+.live .bg video{width:100%;height:100%;object-fit:cover;display:block}
+.live .placeholder{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:8px;text-align:center}
+.live .placeholder b{font-size:20px}
+.live .top{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:flex-start;
+padding:12px 12px 34px;background:linear-gradient(rgba(0,0,0,.62),transparent)}
+.live .host{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);
+padding:4px 10px 4px 4px;border-radius:999px;backdrop-filter:blur(8px);max-width:62%}
+.live .hname{font-size:13px;font-weight:700;line-height:1.1}
+.live .hsub{font-size:11px;color:#d6d3e6;line-height:1.1}
+.live .follow{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-size:12px;font-weight:700;
+padding:6px 10px;border-radius:999px;white-space:nowrap}
+.live .follow.on{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25)}
+.live .meta{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.live .vcount{background:rgba(0,0,0,.5);color:#fff;font-size:12px;padding:5px 9px;border-radius:999px}
+.live .bottom{position:relative;padding:0 12px 16px;display:flex;flex-direction:column;gap:10px;
+background:linear-gradient(transparent,rgba(0,0,0,.72) 55%)}
+.live .ltitle{font-weight:700;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.live .cmts{max-height:34vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-top:6px}
+.live .c{background:rgba(0,0,0,.5);border-radius:14px;padding:6px 11px;font-size:13px;max-width:88%;align-self:flex-start;backdrop-filter:blur(4px)}
+.live .c b{color:#c3aaff;font-size:12px}
+.live .bar{display:flex;gap:8px;align-items:center}
+.live .inp{flex:1;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:999px;
+padding:11px 15px;color:#fff;backdrop-filter:blur(8px)}
+.live .inp::placeholder{color:rgba(255,255,255,.75)}
+.live .ico{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);
+color:#fff;display:grid;place-items:center;font-size:17px;backdrop-filter:blur(8px);flex:0 0 auto}
+.live .ico.end{background:rgba(255,71,87,.85);border-color:rgba(255,71,87,.9)}
+.live .tools{display:flex;gap:8px;justify-content:flex-end}
+.live .hearts{position:absolute;right:16px;bottom:96px;width:60px;height:220px;pointer-events:none}
+.live .heart{position:absolute;bottom:0;right:8px;font-size:22px;animation:floatup 1.7s ease-out forwards}
+@keyframes floatup{0%{opacity:0;transform:translateY(0) scale(.5)}
+15%{opacity:1}
+100%{opacity:0;transform:translateY(-190px) translateX(var(--dx,0px)) scale(1.25)}}
+
 #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);background:#fff;color:#12111a;font-weight:600;
 padding:11px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:88vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -327,6 +366,8 @@ function renderView(){
   else if(tab==='events') v.innerHTML=viewEvents(u);
   else if(tab==='profile') v.innerHTML=viewProfile(u,profileId);
   else if(tab==='admin') v.innerHTML=(u.role==='admin')?viewAdmin(u):viewFeed(u);
+  if(tab==='room'){document.body.classList.add('live-mode');setTimeout(attachCam,0)}
+  else{document.body.classList.remove('live-mode')}
   if(tab==='room') startTick();
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -419,7 +460,8 @@ function startLive(){
   if(!canLive(u)){toast('Il faut plus de 2 abonnés pour lancer un live');return}
   const t=val('liveTitle').trim()||('Live de '+u.name);
   const l={id:uid(),host:u.id,title:t,status:'live',viewers:0,startedAt:now(),comments:[]};
-  S.lives.unshift(l); save(); roomId=l.id; tab='room'; render(); toast('Tu es en live');
+  S.lives.unshift(l); save(); roomId=l.id; tab='room'; render();
+  camFacing='user'; camStart(); toast('Tu es en live');
 }
 function openRoom(id){roomId=id; tab='room'; render();}
 function endLive(id){
@@ -430,36 +472,59 @@ function endLive(id){
 function viewRoom(u){
   const l=S.lives.find(x=>x.id===roomId);
   if(!l||l.status==='ended'){tab='lives';return viewLives(u)}
-  const host=user(l.host)||{id:l.host,name:l.host,avatar:'?',color:'#444'};
+  const host=user(l.host)||{id:l.host,name:l.host,avatar:'?',color:'#444',follows:[]};
   const isHost=l.host===u.id;
-  let h='<button class="ghost sm" onclick="go(\'lives\')" style="margin-bottom:10px">← Retour aux lives</button>';
-  h+='<div class="stage"><div id="camBox"><div class="who" style="position:absolute;inset:0;display:grid;place-items:center">'+
-     ava(host,64)+'<b>'+esc(host.name)+'</b><span class="muted">'+(isHost?'Ta caméra est inactive':'En direct')+'</span></div></div>'+
-     '<div class="live-tag">'+(l.status==='suspended'?'SUSPENDU':'● LIVE')+'</div>'+
-     '<div class="viewers" id="viewersBox">👁 '+l.viewers+'</div>'+
-     (isHost?'<div class="cam-tools"><button onclick="toggleCam()" id="camBtn">Activer ma caméra</button>'+
-       '<button onclick="flipCam()">Changer de caméra</button></div>':'')+
-     '</div>';
-  h+='<div class="card" style="margin-top:12px"><div class="between"><div><b>'+esc(l.title)+'</b>'+
-     '<div class="muted">'+esc(host.name)+' · démarré '+ago(l.startedAt)+'</div></div>'+
-     (isHost?'<button class="danger" onclick="endLive(\''+l.id+'\')">Terminer</button>':'')+'</div>';
-  if(l.status==='suspended') h+='<div class="banner" style="margin-top:10px">Ce live a été suspendu par l’administration.</div>';
-  h+='</div>';
-  h+='<div class="card"><div class="sec-title" style="margin-top:0">Commentaires ('+(l.comments||[]).length+')</div>'+
-     '<div class="comments" id="cmtList">';
-  h+= (l.comments&&l.comments.length)? l.comments.map(c=>'<div class="cmt"><b>'+esc(c.author)+'</b> · '+ago(c.at)+'<br>'+esc(c.text)+'</div>').join('')
-    : '<div class="muted">Aucun commentaire. Écris le premier.</div>';
-  h+='</div>';
-  if(l.status!=='suspended'){
-    h+='<form onsubmit="return addComment(\''+l.id+'\')" class="row" style="gap:8px">'+
-       '<input id="cmt" placeholder="Écrire un commentaire…" style="flex:1" autocomplete="off"/>'+
-       '<button class="btn sm" type="submit">Envoyer</button></form>';
-  }else{
-    h+='<div class="muted">Les commentaires sont fermés pendant la suspension.</div>';
+  const suspended=l.status==='suspended';
+  let h='<div class="live"><div class="bg" id="camBox">'+
+    (isHost?'<div class="placeholder"><b>Caméra inactive</b><span class="muted">Appuie sur 🎥 en bas</span></div>'
+           :'<div class="placeholder">'+ava(host,86)+'<b>'+esc(host.name)+'</b><span class="muted">en direct</span></div>')+
+    '</div>';
+  h+='<div class="top"><button class="ico" onclick="go(\'lives\')" title="Fermer">✕</button>'+
+     '<div class="host">'+ava(host,30)+'<div><div class="hname">'+esc(host.name)+'</div>'+
+     '<div class="hsub">'+subsOf(host)+' abonnés</div></div>'+
+     (isHost?'':'<button class="follow '+(amFollower(host)?'on':'')+'" onclick="toggleFollow(\''+esc(host.id)+'\')">'+(amFollower(host)?'Abonné':'S’abonner')+'</button>')+
+     '</div><div class="meta">'+(suspended?'<span class="badge bad">suspendu</span>':'<span class="badge live">● LIVE</span>')+
+     '<span class="vcount" id="viewersBox">👁 '+l.viewers+'</span></div></div>';
+  h+='<div class="bottom">';
+  if(isHost){
+    h+='<div class="tools">'+
+       '<button class="ico" id="camBtn" onclick="toggleCam()" title="Caméra">'+(camStream?'📷':'🎥')+'</button>'+
+       '<button class="ico" onclick="flipCam()" title="Changer de caméra">🔄</button>'+
+       '<button class="ico end" onclick="endLive(\''+l.id+'\')" title="Terminer le live">⏹</button></div>';
   }
-  h+='</div>';
-  if(camStream) setTimeout(()=>{const b=document.getElementById('camBtn');if(b)b.textContent='Couper ma caméra'},0);
+  h+='<div class="ltitle">'+esc(l.title)+'</div>';
+  h+='<div class="cmts" id="cmtList">'+
+     ((l.comments&&l.comments.length)? l.comments.map(c=>'<div class="c"><b>'+esc(c.author)+'</b><br>'+esc(c.text)+'</div>').join('')
+      : '<div class="c muted">Sois le premier à commenter…</div>')+'</div>';
+  if(suspended){
+    h+='<div class="c" style="align-self:center">Live suspendu par l’administration</div>';
+  }else{
+    h+='<form class="bar" onsubmit="return addComment(\''+l.id+'\')">'+
+       '<input class="inp" id="cmt" placeholder="Ajouter un commentaire…" autocomplete="off"/>'+
+       '<button class="ico" type="submit" title="Envoyer">➤</button></form>';
+  }
+  h+='<div class="bar">'+
+     '<button class="ico" onclick="sendHeart()" title="J’aime" style="margin-left:auto">❤️</button>'+
+     '<button class="ico" onclick="toast(\'Cadeaux bientôt disponibles\')" title="Cadeau">🎁</button>'+
+     '<button class="ico" onclick="shareLive()" title="Partager">🔗</button></div>';
+  h+='<div class="hearts" id="hearts"></div>';
+  h+='</div></div>';
   return h;
+}
+function sendHeart(){
+  const box=document.getElementById('hearts'); if(!box)return;
+  const el=document.createElement('span');
+  el.className='heart'; el.textContent=(Math.random()<.25?'💜':'❤️');
+  el.style.setProperty('--dx',(Math.random()*40-20)+'px');
+  el.style.right=(Math.random()*26)+'px';
+  box.appendChild(el);
+  setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},1750);
+}
+function shareLive(){
+  const l=S.lives.find(x=>x.id===roomId); if(!l)return;
+  const url=location.origin+location.pathname;
+  if(navigator.share){navigator.share({title:l.title,text:'Regarde ce live sur SV',url:url}).catch(function(){})}
+  else{toast('Lien du site : '+url)}
 }
 function addComment(id){
   const u=me(), tx=val('cmt').trim();
@@ -488,6 +553,13 @@ function startTick(){
 function camStop(){
   if(camStream){camStream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});camStream=null}
 }
+function attachCam(){
+  const box=document.getElementById('camBox'); if(!box||!camStream)return;
+  const v=document.createElement('video');
+  v.autoplay=true;v.muted=true;v.playsInline=true;v.srcObject=camStream;
+  box.innerHTML='';box.appendChild(v);
+  const b=document.getElementById('camBtn'); if(b)b.textContent='📷';
+}
 function camStart(){
   const box=document.getElementById('camBox'); if(!box)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
@@ -498,8 +570,7 @@ function camStart(){
       camStream=st;
       const v=document.createElement('video');
       v.autoplay=true;v.muted=true;v.playsInline=true;v.srcObject=st;
-      box.innerHTML='';box.appendChild(v);
-      const b=document.getElementById('camBtn'); if(b)b.textContent='Couper ma caméra';
+      attachCam();
     })
     .catch(function(e){toast('Caméra refusée : '+e.message)});
 }
@@ -508,7 +579,7 @@ function toggleCam(){
     camStop();
     const box=document.getElementById('camBox');
     if(box)box.innerHTML='<div class="who" style="position:absolute;inset:0;display:grid;place-items:center"><b>Caméra coupée</b></div>';
-    const b=document.getElementById('camBtn'); if(b)b.textContent='Activer ma caméra';
+    const b=document.getElementById('camBtn'); if(b)b.textContent='🎥';
     return;
   }
   camStart();
