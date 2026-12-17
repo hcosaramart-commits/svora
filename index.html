@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Svora</title>
+<title>SV</title>
 <style>
 :root{--bg:#0d0c12;--card:#17161f;--card2:#1f1e2a;--line:#2b2a38;--txt:#f2f1f7;--muted:#9a97ad;
 --acc:#7c4dff;--acc2:#ff2d78;--ok:#28c76f;--warn:#ffb020;--bad:#ff4757}
@@ -98,7 +98,7 @@ padding:11px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.2
 
 <section id="authScreen">
   <div class="auth-card">
-    <div class="logo">Svor<span>a</span></div>
+    <div class="logo">SV</div>
     <div class="muted" style="margin-bottom:16px">Le réseau des lives — accès par identifiant</div>
     <form onsubmit="doLogin();return false">
       <label>Identifiant</label>
@@ -125,7 +125,7 @@ padding:11px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.2
 <section id="appScreen" class="hidden">
   <div class="topbar">
     <div class="in">
-      <div class="logo" style="font-size:20px;margin:0">Svor<span>a</span></div>
+      <div class="logo" style="font-size:20px;margin:0">SV</div>
       <div class="grow"></div>
       <span id="whoBadge" class="badge acc"></span>
       <button class="ghost sm" onclick="doLogout()">Quitter</button>
@@ -147,12 +147,12 @@ function seed(){
     schema:VERSION,
     users:[
       {id:'SV',name:'SV',role:'admin',passHash:'a3447f509334e58ae06839921878baf80fed747c3f13227fb4d16cd84b5452cf',
-       avatar:'👑',color:'#7c4dff',bio:'Administration Svora.',banned:false,follows:[],subsExtra:0,createdAt:t}
+       avatar:'👑',color:'#7c4dff',bio:'Administration SV.',banned:false,follows:[],subsExtra:0,createdAt:t}
     ],
     posts:[],
     lives:[],
     messages:[
-      {id:uid(),from:'SV',to:'all',text:'Bienvenue sur Svora, le réseau des lives.',at:t}
+      {id:uid(),from:'SV',to:'all',text:'Bienvenue sur SV.',at:t}
     ],
     events:[],
     session:null
@@ -288,7 +288,7 @@ function doRegister(){
   if(user(id)){toast('Cet identifiant existe déjà');return}
   const palette=['#7c4dff','#ff2d78','#28c76f','#ffb020','#22b8cf','#e8590c'];
   S.users.push({id:id,name:id,role:'user',passHash:hashPass(pass),avatar:'🙂',
-    color:palette[S.users.length%palette.length],bio:'Nouveau sur Svora.',banned:false,follows:[],createdAt:now()});
+    color:palette[S.users.length%palette.length],bio:'Nouveau sur SV.',banned:false,follows:[],createdAt:now()});
   save(); S.session=id; tab='feed'; render(); toast('Compte créé, bienvenue '+id);
 }
 function doLogout(){camStop();S.session=null;save();render();toast('Déconnecté')}
@@ -738,7 +738,7 @@ function adminEvent(){
   const t=val('evTitle').trim();
   if(t.length<3){toast('Titre trop court');return}
   const days=Math.max(1,parseInt(val('evDays'),10)||7);
-  S.events.push({id:uid(),title:t,kind:val('evKind'),desc:val('evDesc').trim()||'Événement Svora.',
+  S.events.push({id:uid(),title:t,kind:val('evKind'),desc:val('evDesc').trim()||'Événement SV.',
     prize:val('evPrize').trim()||'Récompense à définir',endsAt:now()+days*DAY,active:true});
   save(); render(); toast('Événement créé');
 }
@@ -758,7 +758,7 @@ try{
   render();
 }catch(err){
   document.body.innerHTML='<div style="padding:26px;font-family:system-ui;color:#f2f1f7;background:#0d0c12;min-height:100vh">'+
-    '<h2>Svora</h2><p>Le site n’a pas pu démarrer dans ce lecteur.</p>'+
+    '<h2>SV</h2><p>Le site n’a pas pu démarrer dans ce lecteur.</p>'+
     '<p style="color:#9a97ad">Ouvre le lien dans Chrome ou Safari.</p>'+
     '<p style="color:#9a97ad;font-size:12px">Détail : '+err.message+'</p></div>';
 }
