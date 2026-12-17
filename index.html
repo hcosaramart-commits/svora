@@ -148,13 +148,13 @@ function seed(){
   return {
     users:[
       {id:'SV', name:'SV', role:'admin', passHash:'a3447f509334e58ae06839921878baf80fed747c3f13227fb4d16cd84b5452cf', avatar:'👑', color:'#7c4dff',
-       bio:'Administration SV Live : modération, abonnés, classements, événements.', banned:false, subs:1},
+       bio:'Administration SV Live : modération, abonnés, classements, événements.', banned:false, follows:[], subsExtra:1},
       {id:'Lina', name:'Lina', role:'user', passHash:'a15d7f2b090e28045415b98548a684fb562a61b8debcf836340e8722f8ead2cd', avatar:'🎤', color:'#ff2d78',
-       bio:'Musique en live tous les soirs 🎧', banned:false, subs:3},
+       bio:'Musique en live tous les soirs 🎧', banned:false, follows:[], subsExtra:3},
       {id:'Marco', name:'Marco', role:'user', passHash:'a15d7f2b090e28045415b98548a684fb562a61b8debcf836340e8722f8ead2cd', avatar:'🎮', color:'#28c76f',
-       bio:'Gaming, réactions et débats.', banned:false, subs:1},
+       bio:'Gaming, réactions et débats.', banned:false, follows:[], subsExtra:1},
       {id:'Neya', name:'Neya', role:'user', passHash:'a15d7f2b090e28045415b98548a684fb562a61b8debcf836340e8722f8ead2cd', avatar:'🎨', color:'#ffb020',
-       bio:'Dessins et ateliers en direct.', banned:false, subs:2}
+       bio:'Dessins et ateliers en direct.', banned:false, follows:[], subsExtra:2}
     ],
     posts:[
       {id:uid(), author:'Lina', text:'Ce soir 21h : set live 100% sons afro 🔥 abonnez-vous pour ne pas rater le début.', likes:['Marco','Neya'], at:t-3600000},
@@ -187,7 +187,17 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 function val(id){const el=document.getElementById(id);return el?el.value:''}
 function me(){return S.users.find(u=>u.id===S.session)||null}
 function user(id){return S.users.find(u=>u.id===id)||null}
-function canLive(u){return !!u && (u.subs||0)>2}
+function subsOf(u){if(!u)return 0;return (Array.isArray(u.follows)?u.follows.length:0)+(u.subsExtra||0)}
+function amFollower(u){const m=me();return !!(m&&u&&Array.isArray(u.follows)&&u.follows.indexOf(m.id)>=0)}
+function toggleFollow(targetId){
+  const u=me(), t=user(targetId); if(!u||!t||t.id===u.id)return;
+  if(!Array.isArray(t.follows))t.follows=[];
+  const i=t.follows.indexOf(u.id);
+  if(i>=0){t.follows.splice(i,1);toast('Désabonné de '+t.name)}
+  else{t.follows.push(u.id);toast('Abonné à '+t.name)}
+  save(); render();
+}
+function canLive(u){return !!u && subsOf(u)>2}
 function ago(t){const d=Math.max(0,now()-t),m=Math.floor(d/60000);
   if(m<1)return "à l'instant"; if(m<60)return 'il y a '+m+' min';
   const h=Math.floor(m/60); if(h<24)return 'il y a '+h+' h';
@@ -196,7 +206,7 @@ function day(t){return new Date(t).toLocaleDateString('fr-FR',{day:'2-digit',mon
 function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('on');
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2600)}
 function ava(u,size){const s=size||38;return '<div class="ava" style="width:'+s+'px;height:'+s+'px;background:'+(u?u.color:'#444')+'">'+(u?u.avatar:'?')+'</div>'}
-function ranking(){return S.users.slice().sort((a,b)=>(b.subs||0)-(a.subs||0))}
+function ranking(){return S.users.slice().sort((a,b)=>subsOf(b)-subsOf(a))}
 
 function sha256hex(str){
   const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
@@ -249,8 +259,9 @@ function migrate(){
   let changed=false;
   for(const u of S.users){
     if(typeof u.pass==='string'){u.passHash=hashPass(u.pass);delete u.pass;changed=true}
-    if(typeof u.subs!=='number'){u.subs=Array.isArray(u.followers)?u.followers.length:0;changed=true}
-    if(u.followers){delete u.followers;changed=true}
+    if(!Array.isArray(u.follows)){u.follows=Array.isArray(u.followers)?u.followers.slice():[];if(u.followers)delete u.followers;changed=true}
+    if(typeof u.subsExtra!=='number'){u.subsExtra=typeof u.subs==='number'?u.subs:0;changed=true}
+    if('subs' in u){delete u.subs;changed=true}
   }
   if(changed)save();
 }
@@ -323,9 +334,9 @@ function viewFeed(u){
     h+=msgs.map(m=>'<div class="banner"><b>'+esc(m.from)+'</b> · '+ago(m.at)+'<br>'+esc(m.text)+'</div>').join('');
   }
   h+='<div class="card"><div class="post-head" style="margin-bottom:10px">'+ava(u)+
-     '<div class="grow"><b>'+esc(u.name)+'</b><div class="muted">'+(u.subs||0)+' abonné(s)</div></div></div>';
+     '<div class="grow"><b>'+esc(u.name)+'</b><div class="muted">'+subsOf(u)+' abonné(s)</div></div></div>';
   h+='<textarea id="postText" placeholder="Publie quelque chose pour gagner des abonnés…"></textarea>'+
-     '<div style="height:10px"></div><div class="between"><span class="muted">'+(u.subs||0)+' abonné(s)</span>'+
+     '<div style="height:10px"></div><div class="between"><span class="muted">'+subsOf(u)+' abonné(s)</span>'+
      '<button class="btn sm" onclick="createPost()">Publier</button></div></div>';
   h+='<div class="sec-title">Fil d’actualité</div>';
   if(!posts.length) h+='<div class="card muted">Aucune publication pour le moment.</div>';
@@ -336,9 +347,10 @@ function viewFeed(u){
     return '<div class="card"><div class="post-head">'+ava(a)+
       '<div class="grow"><div class="name ell">'+esc(a.name)+(a.role==='admin'?' <span class="badge acc">admin</span>':'')+'</div>'+
       '<div class="muted">@'+esc(p.author)+' · '+ago(p.at)+'</div></div>'+
+      (isMe?'':'<button class="'+(amFollower(a)?'okbtn':'btn sm')+'" onclick="toggleFollow(\''+p.author+'\')">'+(amFollower(a)?'Abonné ✓':'S’abonner')+'</button>')+
       '</div><p style="margin:10px 0 8px">'+esc(p.text)+'</p>'+
       '<div class="row"><button class="ghost sm" onclick="like(\''+p.id+'\')">'+(liked?'❤️':'🤍')+' '+p.likes.length+'</button>'+
-      '<span class="badge">'+(user(p.author)?(user(p.author).subs||0):0)+' abonnés</span></div></div>';
+      '<span class="badge">'+subsOf(user(p.author))+' abonnés</span></div></div>';
   }).join('');
   return h;
 }
@@ -356,21 +368,21 @@ function like(id){
 }
 function adminBump(id,delta){
   const x=user(id); if(!x)return;
-  x.subs=Math.max(0,(x.subs||0)+delta); save(); render(); toast(x.name+' : '+(x.subs||0)+' abonnés');
+  x.subsExtra=Math.max(0,(x.subsExtra||0)+delta); save(); render(); toast(x.name+' : '+(x.subsExtra||0)+' offerts ('+subsOf(x)+' au total)');
 }
 function adminSetSubs(){
   const id=val('subUser'), n=parseInt(val('subCount'),10), x=user(id);
   if(!x||isNaN(n)||n<0){toast('Valeur invalide');return}
-  x.subs=n; save(); render(); toast(x.name+' : '+n+' abonnés');
+  x.subsExtra=n; save(); render(); toast(x.name+' : '+n+' offerts ('+subsOf(x)+' au total)');
 }
 
 /* ---------- LIVES ---------- */
 function viewLives(u){
   const mine=S.lives.find(l=>l.host===u.id&&(l.status==='live'||l.status==='suspended'));
   const list=S.lives.filter(l=>l.status==='live'||l.status==='suspended').sort((a,b)=>b.startedAt-a.startedAt);
-  const n=u.subs||0;
+  const n=subsOf(u);
   let h='';
-  h+='<div class="card"><div class="between"><div><b>Lancer un live</b><div class="muted">Condition : plus de 2 abonnés (3 minimum), attribués par l’administration.</div></div>'+
+  h+='<div class="card"><div class="between"><div><b>Lancer un live</b><div class="muted">Condition : plus de 2 abonnés (3 minimum). Les membres s’abonnent, l’admin peut en ajouter.</div></div>'+
      '<span class="badge '+(n>2?'ok':'warn')+'">'+n+' abonné(s)</span></div>';
   if(n>2){
     h+='<div style="height:12px"></div><input id="liveTitle" placeholder="Titre de ton live" />'+
@@ -492,8 +504,8 @@ function viewEvents(u){
   h+=ranking().map((x,i)=>{
     const m=i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1);
     return '<div class="pod"><div class="rank">'+m+'</div>'+ava(x,32)+
-      '<div class="grow"><div class="name ell">'+esc(x.name)+'</div><div class="muted">'+(x.subs||0)+' abonnés</div></div>'+
-      (x.id===u.id?'<span class="badge acc">toi</span>':'')+'</div>';
+      '<div class="grow"><div class="name ell">'+esc(x.name)+'</div><div class="muted">'+subsOf(x)+' abonnés</div></div>'+
+      (x.id===u.id?'<span class="badge acc">toi</span>':'<button class="'+(amFollower(x)?'okbtn':'ghost sm')+'" onclick="toggleFollow(\''+x.id+'\')">'+(amFollower(x)?'Abonné ✓':'S’abonner')+'</button>')+'</div>';
   }).join('');
   h+='</div></div>';
   return h;
@@ -507,7 +519,7 @@ function viewProfile(u){
     '<div class="grow"><div class="name">'+esc(u.name)+' '+(u.role==='admin'?'<span class="badge acc">admin</span>':'')+'</div>'+
     '<div class="muted">@'+esc(u.id)+'</div></div></div>'+
     '<p class="muted">'+esc(u.bio)+'</p>'+
-    '<div class="row"><span class="badge">'+(u.subs||0)+' abonnés</span><span class="badge">'+posts+' posts</span>'+
+    '<div class="row"><span class="badge">'+subsOf(u)+' abonnés</span><span class="badge">'+posts+' posts</span>'+((u.subsExtra||0)>0?'<span class="badge acc">dont '+u.subsExtra+' offerts</span>':'')+
     '<span class="badge">'+lives+' lives</span><span class="badge '+(canLive(u)?'ok':'warn')+'">'+
     (canLive(u)?'lives débloqués':'lives verrouillés')+'</span></div></div>';
   h+='<div class="card"><b>Modifier mon profil</b>'+
@@ -549,7 +561,7 @@ function viewAdmin(u){
   h+='<div style="overflow-x:auto"><table><tr><th>Compte</th><th>Abonnés</th><th>Statut</th><th>Actions</th></tr>';
   h+=S.users.map(x=>'<tr><td><div class="row" style="gap:8px;flex-wrap:nowrap">'+ava(x,28)+
     '<div><div class="name ell">'+esc(x.name)+'</div><div class="muted">@'+esc(x.id)+(x.role==='admin'?' · admin':'')+'</div></div></div></td>'+
-    '<td>'+(x.subs||0)+'</td>'+
+    '<td>'+subsOf(x)+'</td>'+
     '<td>'+(x.banned?'<span class="badge bad">banni</span>':'<span class="badge ok">actif</span>')+'</td>'+
     '<td><div class="row" style="gap:6px">'+
     (x.role==='admin'?'<span class="muted">protégé</span>':
@@ -592,12 +604,13 @@ function viewAdmin(u){
   h+='</div>';
   /* abonnés */
   h+='<div class="sec-title">Abonnés (attribution admin)</div><div class="card">'+
-     '<div class="muted" style="margin-bottom:10px">Seule l’administration attribue les abonnés. Un créateur peut lancer un live à partir de 3 abonnés.</div>'+
-     '<label>Compte</label><select id="subUser">'+S.users.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' ('+(x.subs||0)+')</option>').join('')+'</select>'+
-     '<label>Nombre d’abonnés à attribuer</label><input id="subCount" type="number" min="0" value="3"/>'+
-     '<div style="height:12px"></div><button class="btn sm" onclick="adminSetSubs()">Définir ce nombre</button>'+
-     '<div style="height:14px"></div><table><tr><th>Compte</th><th>Abonnés</th><th>Réglage rapide</th></tr>'+
-     S.users.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(x.subs||0)+'</td><td><div class="row" style="gap:6px">'+
+     '<div class="muted" style="margin-bottom:10px">Les membres peuvent s’abonner entre eux. Ici tu ajoutes des abonnés offerts, en plus des abonnements réels. Le live se débloque à 3 abonnés au total.</div>'+
+     '<label>Compte</label><select id="subUser">'+S.users.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' — '+subsOf(x)+' abonnés</option>').join('')+'</select>'+
+     '<label>Abonnés offerts à définir</label><input id="subCount" type="number" min="0" value="3"/>'+
+     '<div style="height:12px"></div><button class="btn sm" onclick="adminSetSubs()">Définir les abonnés offerts</button>'+
+     '<div style="height:14px"></div><table><tr><th>Compte</th><th>Total</th><th>Réels</th><th>Offerts</th><th>Réglage</th></tr>'+
+     S.users.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+subsOf(x)+'</td><td>'+((x.follows||[]).length)+'</td><td>'+(x.subsExtra||0)+'</td>'+
+       '<td><div class="row" style="gap:6px">'+
        '<button class="okbtn" onclick="adminBump(\''+x.id+'\',1)">+1</button>'+
        '<button class="okbtn" onclick="adminBump(\''+x.id+'\',5)">+5</button>'+
        '<button class="warnbtn" onclick="adminBump(\''+x.id+'\',-1)">−1</button></div></td></tr>').join('')+
