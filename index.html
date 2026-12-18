@@ -772,7 +772,9 @@ function viewFeed(u){
   const posts=arr(S,'posts').slice().sort((a,b)=>b.at-a.at);
   let h='<div class="tfeed">';
   if(msgs.length){
-    h+='<div class="tf-msg">'+msgs.map(m=>'<div class="tf-banner"><b>'+esc(m.from)+'</b> · '+esc(m.text)+'</div>').join('')+'</div>';
+    h+='<div class="tf-msg">'+msgs.map(m=>'<div class="tf-banner" style="position:relative"><b>'+esc(m.from)+'</b> · '+esc(m.text)+
+      (u.role==='admin'?'<button class="delx" style="opacity:1;transform:none;pointer-events:auto;top:-8px;right:-8px" onclick="event.stopPropagation();adminDelMsg(\''+m.id+'\')" title="Supprimer l’annonce">✕</button>':'')+
+      '</div>').join('')+'</div>';
   }
   if(!posts.length){
     h+='<div class="tf-empty"><div class="tf-empty-ico">🎬</div><b>Aucune publication</b>'+
@@ -1515,7 +1517,8 @@ function viewAdmin(u){
   const lates=S.messages.slice(-5).reverse();
   if(lates.length){
     h+='<div style="height:12px"></div>'+lates.map(m=>'<div class="item"><div class="grow"><div class="muted">'+
-      (m.to==='all'?'Tous':'@'+esc(m.to))+' · '+ago(m.at)+'</div>'+esc(m.text)+'</div></div>').join('');
+      (m.to==='all'?'Tous':'@'+esc(m.to))+' · '+ago(m.at)+'</div>'+esc(m.text)+'</div>'+
+      '<button class="danger sm" onclick="adminDelMsg(\''+m.id+'\')">Supprimer</button></div>').join('');
   }
   h+='</div></div>';
 
@@ -1583,6 +1586,13 @@ function adminMessage(){
   if(to==='all'){S.users.forEach(function(x){if(x.id!=='SV')addNotif(x.id,'admin','📣 '+txt,null)})}
   else addNotif(to,'admin','📣 '+txt,null);
   save(); render(); toast('Message envoyé');
+}
+function adminDelMsg(id){
+  const u=me(); if(!u||u.role!=='admin')return;
+  const n=S.messages.length;
+  S.messages=S.messages.filter(function(m){return m.id!==id});
+  if(S.messages.length===n){toast('Annonce introuvable');return}
+  save(); render(); toast('Annonce supprimée');
 }
 function adminGiveDop(id){
   const u=me(); if(!u||u.role!=='admin')return;
