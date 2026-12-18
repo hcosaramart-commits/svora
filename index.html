@@ -521,8 +521,7 @@ const FRAMES=[
   {id:'toxic',name:'Toxique',price:600,ring:'0 0 0 3px #9dff3d,0 0 22px #39ff14'},
   {id:'rainbow',name:'Arc-en-ciel',price:900,ring:'0 0 0 3px #ff4d9d,0 0 18px #7c4dff'},
   {id:'legend',name:'Légende',price:1500,ring:'0 0 0 4px #fff,0 0 24px #a78bfa'},
-  {id:'melon',name:'Pastèque rétro',price:0,code:'GAZA',pat:'repeating-conic-gradient(from 0deg,#2f9e57 0 13deg,#0f1c14 13deg 15deg,#ff4d6d 15deg 32deg,#0f1c14 32deg 34deg,#ffd166 34deg 36deg)'},
-  {id:'sunset',name:'Soleil couchant',price:0,code:'SOLEIL',pat:'repeating-conic-gradient(from 0deg,#ffb703 0 11deg,#fb8500 11deg 22deg,#e63946 22deg 33deg,#6a2c70 33deg 36deg)'}
+  {id:'melon',name:'Pastèque rétro',price:0,code:'GAZA',pat:'repeating-conic-gradient(from 0deg,#2f9e57 0 13deg,#0f1c14 13deg 15deg,#ff4d6d 15deg 32deg,#0f1c14 32deg 34deg,#ffd166 34deg 36deg)'}
 ];
 const STICKERS=[
   {id:'rain',name:'Pluie',emoji:'🌧️',price:20,dop:10,effect:'rain'},
@@ -691,7 +690,7 @@ function migrate(){
   if(!Array.isArray(S.redeem))S.redeem=[];
   if(!Array.isArray(S.codes)||!S.codes.length)S.codes=[{code:'5555',dop:20,at:now()}];
   if(!S.codes.some(function(c){return String(c.code).toUpperCase()==='GAZA'}))S.codes.push({code:'GAZA',dop:0,frame:'melon',at:now()});
-  if(!S.codes.some(function(c){return String(c.code).toUpperCase()==='SOLEIL'}))S.codes.push({code:'SOLEIL',dop:0,frame:'sunset',at:now()});
+
   (S.posts||[]).forEach(function(p){(p.comments||[]).forEach(function(c){if(!c.id)c.id=uid()})});
   (S.lives||[]).forEach(function(l){(l.comments||[]).forEach(function(c){if(!c.id)c.id=uid()})});
   S.users.forEach(function(x){
