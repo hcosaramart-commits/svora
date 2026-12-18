@@ -291,6 +291,31 @@ padding:14px 14px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;anima
 .uactions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .uactions input{width:74px;padding:7px 9px}
 .chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11px;color:var(--muted)}
+/* ---------- TOUCHER & FLUIDITÉ ---------- */
+*{-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{overscroll-behavior-y:contain}
+button,.tab,.btn,.ghost,.danger,.warnbtn,.dmrow,.chip,.shop-card,.stk{touch-action:manipulation;
+transition:transform .16s cubic-bezier(.2,.9,.3,1.35),box-shadow .22s ease,filter .18s ease,background .2s ease}
+button:active,.btn:active,.ghost:active,.danger:active,.warnbtn:active,.dmrow:active,.chip:active,.shop-card:active,.stk:active{transform:scale(.94)}
+.tab:active{transform:scale(.9)}
+.tab{transition:transform .18s cubic-bezier(.2,.9,.3,1.35),background .24s ease,color .24s ease,border-color .24s ease}
+.tab.on{animation:tabPop .32s cubic-bezier(.2,1.5,.4,1)}
+@keyframes tabPop{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+@media (hover:hover){button:hover,.btn:hover,.ghost:hover,.dmrow:hover,.card:hover{filter:brightness(1.07)}}
+.rp{position:absolute;border-radius:50%;background:rgba(255,255,255,.42);transform:scale(0);animation:rpGo .58s cubic-bezier(.2,.72,.3,1) forwards;pointer-events:none}
+@keyframes rpGo{0%{transform:scale(0);opacity:.75}100%{transform:scale(1);opacity:0}}
+#view.v-in{animation:vIn .3s cubic-bezier(.2,.8,.25,1)}
+@keyframes vIn{from{opacity:0;transform:translateY(12px) scale(.996)}to{opacity:1;transform:none}}
+.v-in .card,.v-in .dmrow,.v-in .urow{animation:cardIn .38s cubic-bezier(.2,.8,.25,1) both}
+.v-in .card:nth-child(2),.v-in .dmrow:nth-child(2),.v-in .urow:nth-child(2){animation-delay:.05s}
+.v-in .card:nth-child(3),.v-in .dmrow:nth-child(3),.v-in .urow:nth-child(3){animation-delay:.1s}
+.v-in .card:nth-child(4),.v-in .dmrow:nth-child(4),.v-in .urow:nth-child(4){animation-delay:.15s}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.bub{animation:bubIn .26s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes bubIn{from{opacity:0;transform:translateY(9px) scale(.96)}to{opacity:1;transform:none}}
+.ava{transition:transform .2s ease,box-shadow .25s ease}
+.ava:active{transform:scale(.92)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -706,6 +731,8 @@ function renderView(){
   if(tick){clearInterval(tick);tick=null}
   const u=me(); if(!u)return;
   const v=document.getElementById('view');
+  const tabChanged=(lastTab!==tab); lastTab=tab;
+  const keepY=window.scrollY;
   if(tab==='feed') v.innerHTML=viewFeed(u);
   else if(tab==='lives') v.innerHTML=viewLives(u);
   else if(tab==='room') v.innerHTML=viewRoom(u);
@@ -714,6 +741,8 @@ function renderView(){
   else if(tab==='admin') v.innerHTML=(u.role==='admin')?viewAdmin(u):viewFeed(u);
   else if(tab==='msgs') v.innerHTML=viewMsgs(u);
   else if(tab==='thread') v.innerHTML=viewThread(u);
+  if(tabChanged){ v.classList.remove('v-in'); void v.offsetWidth; v.classList.add('v-in'); }
+  else if(Math.abs(window.scrollY-keepY)>1){ window.scrollTo(0,keepY); }
   if(tab!=='room'){
     document.body.classList.remove('live-mode');
     const old=document.querySelector('.room'); if(old&&old.parentNode)old.parentNode.removeChild(old);
@@ -1074,6 +1103,7 @@ function viewEvents(u){
 
 /* ---------- MESSAGES PRIVÉS ---------- */
 let threadId=null;
+let lastTab='';
 function dmAll(){return Array.isArray(S.dms)?S.dms:[]}
 function dmBetween(a,b){return dmAll().filter(function(m){return (m.from===a&&m.to===b)||(m.from===b&&m.to===a)}).sort(function(x,y){return x.at-y.at})}
 function dmUnread(u){if(!u)return 0;return dmAll().filter(function(m){return m.to===u.id&&!m.read}).length}
@@ -2084,7 +2114,27 @@ window.addEventListener('error',function(ev){
   try{ if(document.getElementById('toast')) toast('Erreur : '+(ev.message||'chargement')); }catch(e){}
 });
 </script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}/* retours au toucher : ondulation + vibration légère */
+document.addEventListener('pointerdown',function(e){
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  const t=e.target.closest('button,.btn,.ghost,.danger,.warnbtn,.tab,.dmrow,.chip,.shop-card,.stk');
+  if(!t)return;
+  if(navigator.vibrate){try{navigator.vibrate(7)}catch(err){}}
+  const r=t.getBoundingClientRect();
+  if(!r.width)return;
+  const cs=getComputedStyle(t);
+  if(cs.position==='static')t.style.position='relative';
+  if(!t.querySelector('.ndot')&&!t.classList.contains('stk'))t.style.overflow='hidden';
+  const d=Math.max(r.width,r.height)*1.05;
+  const s=document.createElement('span');
+  s.className='rp';
+  s.style.width=s.style.height=d+'px';
+  s.style.left=(e.clientX-r.left-d/2)+'px';
+  s.style.top=(e.clientY-r.top-d/2)+'px';
+  t.appendChild(s);
+  setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},600);
+},{passive:true});
+</script>
 </body>
 <!-- build 2 -->
 </html>
