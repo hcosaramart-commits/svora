@@ -249,6 +249,14 @@ font-size:13px;padding:8px 14px;border-radius:999px}
 .shopitem{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
 .shopitem b{display:block;font-size:13px;margin:8px 0 2px}
 .shopitem .price{color:var(--acc2);font-size:12px;font-weight:700}
+.orb{position:absolute;pointer-events:none;animation:orbSpin 7s linear infinite}
+.orb i{position:absolute;font-style:normal;line-height:1;transform:translate(-50%,-50%);animation:orbBob 1.15s ease-in-out infinite alternate;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.orb i:nth-child(1){left:50%;top:0}
+.orb i:nth-child(2){left:100%;top:50%;animation-delay:.18s}
+.orb i:nth-child(3){left:50%;top:100%;animation-delay:.36s}
+.orb i:nth-child(4){left:0;top:50%;animation-delay:.54s}
+@keyframes orbSpin{to{transform:rotate(360deg)}}
+@keyframes orbBob{from{transform:translate(-50%,-50%) scale(.82) rotate(-16deg)}to{transform:translate(-50%,-50%) scale(1.22) rotate(16deg)}}
 .avaw{position:relative;display:inline-block;flex:0 0 auto;vertical-align:middle;filter:drop-shadow(0 0 7px rgba(46,158,87,.5))}
 .avaw>.ava{position:relative;z-index:1}
 .avaring{position:absolute;inset:-6px;border-radius:50%;pointer-events:none;
@@ -521,7 +529,8 @@ const FRAMES=[
   {id:'toxic',name:'Toxique',price:600,ring:'0 0 0 3px #9dff3d,0 0 22px #39ff14'},
   {id:'rainbow',name:'Arc-en-ciel',price:900,ring:'0 0 0 3px #ff4d9d,0 0 18px #7c4dff'},
   {id:'legend',name:'Légende',price:1500,ring:'0 0 0 4px #fff,0 0 24px #a78bfa'},
-  {id:'melon',name:'Pastèque rétro',price:0,code:'GAZA',pat:'repeating-conic-gradient(from 0deg,#2f9e57 0 13deg,#0f1c14 13deg 15deg,#ff4d6d 15deg 32deg,#0f1c14 32deg 34deg,#ffd166 34deg 36deg)'}
+  {id:'melon',name:'Pastèque rétro',price:0,code:'GAZA',pat:'repeating-conic-gradient(from 0deg,#2f9e57 0 13deg,#0f1c14 13deg 15deg,#ff4d6d 15deg 32deg,#0f1c14 32deg 34deg,#ffd166 34deg 36deg)'},
+  {id:'kebab',name:'Kebab dansant',price:0,code:'TR',orbit:true,glow:'drop-shadow(0 0 8px rgba(255,153,51,.75))'}
 ];
 const STICKERS=[
   {id:'rain',name:'Pluie',emoji:'🌧️',price:20,dop:10,effect:'rain'},
@@ -628,6 +637,13 @@ function ava(u,size){
   let inner;
   if(a&&a.indexOf('data:')===0) inner='<img class="ava" style="width:'+s+'px;height:'+s+'px'+ring+'" src="'+a+'" alt=""/>';
   else inner='<div class="ava" style="width:'+s+'px;height:'+s+'px;background:'+(u?u.color:'#444')+ring+'">'+esc(a)+'</div>';
+  if(fr&&fr.orbit){
+    const os=Math.max(11,Math.round(s*0.36)), pad=Math.round(s*0.22);
+    let items='';
+    ['🌯','🥙','🌯','🥙'].forEach(function(e){items+='<i style="font-size:'+os+'px">'+e+'</i>'});
+    return '<span class="avaw" style="width:'+s+'px;height:'+s+'px;filter:'+(fr.glow||'none')+'">'+
+      '<span class="orb" style="inset:-'+pad+'px">'+items+'</span>'+inner+'</span>';
+  }
   if(!pat)return inner;
   return '<span class="avaw" style="width:'+s+'px;height:'+s+'px"><span class="avaring" style="background:'+pat+'"></span>'+inner+'</span>';
 }
@@ -690,6 +706,7 @@ function migrate(){
   if(!Array.isArray(S.redeem))S.redeem=[];
   if(!Array.isArray(S.codes)||!S.codes.length)S.codes=[{code:'5555',dop:20,at:now()}];
   if(!S.codes.some(function(c){return String(c.code).toUpperCase()==='GAZA'}))S.codes.push({code:'GAZA',dop:0,frame:'melon',at:now()});
+  if(!S.codes.some(function(c){return String(c.code).toUpperCase()==='TR'}))S.codes.push({code:'TR',dop:0,frame:'kebab',at:now()});
 
   (S.posts||[]).forEach(function(p){(p.comments||[]).forEach(function(c){if(!c.id)c.id=uid()})});
   (S.lives||[]).forEach(function(l){(l.comments||[]).forEach(function(c){if(!c.id)c.id=uid()})});
@@ -1304,6 +1321,21 @@ function buySticker(id){
   if(!Array.isArray(u.stickers))u.stickers=[];
   u.stickers.push(id); save(); render(); toast('Sticker acheté');
 }
+function frDot(f,u,size,av){
+  if(f.orbit){
+    const os=Math.max(10,Math.round(size*0.3)), pad=Math.round(size*0.22);
+    let it='';
+    ['🌯','🥙','🌯','🥙'].forEach(function(e){it+='<i style="font-size:'+os+'px">'+e+'</i>'});
+    return '<span class="avaw" style="width:'+size+'px;height:'+size+'px;filter:none;margin:0 auto">'+
+      '<span class="orb" style="inset:-'+pad+'px">'+it+'</span>'+
+      '<div class="ava" style="width:'+size+'px;height:'+size+'px;background:'+(u.color||'#444')+'">'+esc(av)+'</div></span>';
+  }
+  if(f.pat){
+    return '<span class="avaw" style="width:'+size+'px;height:'+size+'px"><span class="avaring" style="background:'+f.pat+'"></span>'+
+      '<div class="ava" style="width:'+size+'px;height:'+size+'px;background:'+(u.color||'#444')+'">'+esc(av)+'</div></span>';
+  }
+  return '<div class="framedot" style="box-shadow:'+f.ring+'">'+esc(av)+'</div>';
+}
 function shopCard(u){
   const av=(u.avatar&&String(u.avatar).indexOf('data:')!==0)?u.avatar:'⭐';
   let h='<div class="card"><div class="between"><b>Boutique Dopamine</b><span class="badge dopbadge">⚡ '+dopTxt(u)+'</span></div>';
@@ -1313,9 +1345,7 @@ function shopCard(u){
      '<button class="'+(u.frame?'ghost sm':'okbtn')+'" onclick="equipFrame(\'\')">'+(u.frame?'Retirer':'Équipé')+'</button></div>';
   h+=FRAMES.filter(function(f){return f.id}).map(function(f){
     const owned=(u.frames||[]).indexOf(f.id)>=0, on=u.frame===f.id;
-    const dot=f.pat
-      ? '<span class="avaw" style="width:42px;height:42px"><span class="avaring" style="background:'+f.pat+'"></span><div class="ava" style="width:42px;height:42px;background:'+(u.color||'#444')+'">'+esc(av)+'</div></span>'
-      : '<div class="framedot" style="box-shadow:'+f.ring+'">'+esc(av)+'</div>';
+    const dot=frDot(f,u,42,av);
     const ptxt=owned?'possédé':(f.code?'🔒 code':f.price+' ⚡');
     let act;
     if(owned) act='<button class="'+(on?'okbtn':'ghost sm')+'" onclick="equipFrame(\''+f.id+'\')">'+(on?'Équipé':'Équiper')+'</button>';
