@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0b0b11" />
 <title>SV</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="SV" />
+<link rel="apple-touch-icon" href="icon-180.png" />
+<link rel="icon" type="image/png" href="icon-192.png" />
 <style>
 :root{--bg:#0d0c12;--card:#17161f;--card2:#1f1e2a;--line:#2b2a38;--txt:#f2f1f7;--muted:#9a97ad;
 --acc:#7c4dff;--acc2:#a78bfa;--ok:#28c76f;--warn:#ffb020;--bad:#ff4757}
@@ -162,6 +169,63 @@ padding:11px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.2
 #incUI .incName{font-size:20px;font-weight:700;margin-bottom:6px}
 body.call-mode .topbar,body.call-mode .tabs{display:none}
 
+
+/* ================= REFONTE TIKTOK ================= */
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:space-around;
+background:rgba(13,12,18,.96);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+width:100%;margin:0;border-radius:0;overflow:visible}
+.bnav-btn{background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;
+padding:4px 10px;transition:transform .15s,color .15s}
+.bnav-btn .bi{font-size:21px;line-height:1}
+.bnav-btn.on{color:#fff}
+.bnav-btn:active{transform:scale(.88)}
+.bnav-create{width:46px;height:30px;border-radius:11px;background:linear-gradient(135deg,#7c4dff,#ff2d78);color:#fff;
+font-size:20px;font-weight:700;display:grid;place-items:center;box-shadow:0 6px 18px rgba(124,77,255,.45);transition:transform .15s}
+.bnav-create:active{transform:scale(.9)}
+body.feed-mode .wrap{padding:0}
+body.feed-mode .topbar{display:none}
+.tf-logo{position:fixed;top:calc(10px + env(safe-area-inset-top));left:14px;z-index:7;font-size:22px;font-weight:800;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none}
+.tfeed{height:100vh;height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;
+overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+.tpost{position:relative;height:100vh;height:100dvh;scroll-snap-align:start;
+background-size:cover;background-position:center;display:flex;align-items:flex-end;animation:fadeUp .32s ease both}
+.tpost-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,transparent 26%,transparent 46%,rgba(0,0,0,.85) 100%)}
+.trail{position:absolute;right:10px;bottom:104px;display:flex;flex-direction:column;align-items:center;gap:17px;z-index:2}
+.tava{padding:0;background:none;border-radius:50%;line-height:0}
+.tava .ava{border:2px solid #fff}
+.tfollow{width:26px;height:26px;border-radius:50%;background:#ff2d78;color:#fff;font-size:15px;font-weight:700;
+display:grid;place-items:center;margin-top:-15px;border:2px solid #0d0c12}
+.tfollow.on{background:#2a2640;border-color:#2a2640;font-size:12px}
+.tact{background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0}
+.tico{font-size:26px;line-height:1;transition:transform .18s}
+.tact:active .tico{transform:scale(1.35)}
+.tico.liked{animation:pop .45s ease}
+.tnum{font-size:11px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.tinfo{position:relative;z-index:2;padding:0 74px 20px 14px;width:100%}
+.tname{background:none;color:#fff;font-weight:800;font-size:16px;padding:0;text-align:left;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.tcap{color:#fff;font-size:14px;margin:4px 0 6px;max-height:68px;overflow:hidden;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.tmeta{color:rgba(255,255,255,.72);font-size:11px}
+.treply{margin-top:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:#fff;
+font-size:13px;padding:8px 14px;border-radius:999px}
+.tf-msg{position:sticky;top:0;z-index:6;padding:8px 12px;background:rgba(13,12,18,.94)}
+.tf-banner{background:rgba(124,77,255,.16);border:1px solid rgba(124,77,255,.35);border-radius:12px;padding:8px 11px;font-size:13px;margin-bottom:6px}
+.tf-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:30px;text-align:center}
+.tf-empty-ico{font-size:54px;animation:float 2.6s ease-in-out infinite}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.5)}100%{transform:scale(1)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(30px)}to{transform:none}}
+.sheet{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;background:rgba(0,0,0,.55);animation:fadeIn .18s ease}
+.sheet.hidden{display:none!important}
+.sheet-in{width:100%;max-height:84vh;background:var(--card);border-radius:22px 22px 0 0;
+padding:14px 14px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;animation:slideUp .26s cubic-bezier(.2,.8,.2,1)}
+.sheet-bar{width:40px;height:4px;border-radius:4px;background:#3a3849;margin:0 auto 10px}
+.cmtq{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);animation:fadeUp .22s ease both}
+.cmtq:last-child{border-bottom:none}
+.heartburst{position:fixed;font-size:26px;pointer-events:none;z-index:90;animation:burst .8s ease-out forwards}
+@keyframes burst{0%{opacity:0;transform:translate(-50%,0) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-120px) scale(1.3)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -221,13 +285,39 @@ body.call-mode .topbar,body.call-mode .tabs{display:none}
       <div class="logo" style="font-size:20px;margin:0">SV</div>
       <div class="grow"></div>
       <span id="whoBadge" class="badge acc"></span>
-      <button class="ghost sm" onclick="doLogout()">Quitter</button>
+      <button class="ghost sm" id="btnAdmin" onclick="go('admin')" style="display:none;padding:7px 10px">⚙️</button><button class="ghost sm" onclick="doLogout()">Quitter</button>
     </div>
-    <div class="tabs" id="tabs"></div>
   </div>
   <main class="wrap" id="view"></main>
+  <nav id="tabs"></nav>
 </section>
 
+
+<div id="compose" class="sheet hidden">
+ <div class="sheet-in">
+  <div class="sheet-bar"></div>
+  <div class="between"><b>Nouveau post</b><button class="ghost sm" onclick="closeCompose()">Fermer</button></div>
+  <label>Photo</label>
+  <label class="ghost" style="display:block;text-align:center;text-transform:none;letter-spacing:0;cursor:pointer;margin:0">
+   📷 Choisir une photo<input id="postFile" type="file" accept="image/*" style="display:none" onchange="pickPostPhoto()"/></label>
+  <div id="postPreview"></div>
+  <label>Légende</label>
+  <textarea id="postText" placeholder="Décris ta photo…"></textarea>
+  <button class="btn" style="width:100%;margin-top:12px" onclick="createPost()">Publier</button>
+ </div>
+</div>
+<div id="postSheet" class="sheet hidden">
+ <div class="sheet-in">
+  <div class="sheet-bar"></div>
+  <div class="between"><b id="psTitle">Réponses</b><button class="ghost sm" onclick="closePost()">Fermer</button></div>
+  <div id="psPost"></div>
+  <div id="psList"></div>
+  <div class="row" style="margin-top:12px;flex-wrap:nowrap">
+   <input id="psInput" placeholder="Écris une réponse…" onkeydown="if(event.key==='Enter'){event.preventDefault();replyPost()}"/>
+   <button class="btn sm" onclick="replyPost()">Envoyer</button>
+  </div>
+ </div>
+</div>
 <script>
 /* ===================== STATE ===================== */
 const KEY='svlive_v1', VERSION=5, DAY=86400000;
@@ -428,15 +518,17 @@ function render(){
   if(!u){camStop();auth.classList.remove('hidden');app.classList.add('hidden');return}
   auth.classList.add('hidden');app.classList.remove('hidden');
   document.getElementById('whoBadge').textContent=(u.role==='admin'?'👑 ':'')+u.name;
+  const ga=document.getElementById('btnAdmin'); if(ga)ga.style.display=(u.role==='admin')?'':'none';
   renderTabs(); renderView();
 }
 function renderTabs(){
-  const u=me();
-  const items=[['feed','Fil'],['lives','Lives'],['events','Événements'],['profile','Mon profil']];
-  if(u.role==='admin') items.push(['admin','Admin']);
-  document.getElementById('tabs').innerHTML=items.map(it=>
-    '<button class="tab '+((tab===it[0]||(tab==='room'&&it[0]==='lives'))?'on':'')+'" onclick="go(\''+it[0]+'\')">'+it[1]+'</button>'
-  ).join('');
+  const el=document.getElementById('tabs'); if(!el)return;
+  const items=[['feed','🏠','Accueil'],['lives','📺','Lives'],['create','',''],['events','🏆','Classé'],['profile','👤','Moi']];
+  el.innerHTML=items.map(function(it){
+    if(it[0]==='create')return '<button class="bnav-create" onclick="openCompose()">＋</button>';
+    const on=(tab===it[0])||(tab==='room'&&it[0]==='lives')||(tab==='admin'&&it[0]==='profile');
+    return '<button class="bnav-btn'+(on?' on':'')+'" onclick="go(\''+it[0]+'\')"><span class="bi">'+it[1]+'</span><span>'+it[2]+'</span></button>';
+  }).join('');
 }
 function go(t){tab=t; if(t==='lives')roomId=null; if(t==='profile')profileId=null; if(t!=='room')camStop(); render();}
 function renderView(){
@@ -456,41 +548,44 @@ function renderView(){
   if(tab==='room'){document.body.classList.add('live-mode');setTimeout(attachCam,0)}
   else{document.body.classList.remove('live-mode')}
   if(tab==='room') startTick();
-  window.scrollTo({top:0,behavior:'smooth'});
+  document.body.classList.toggle('feed-mode',tab==='feed');
+  if(tab!=='feed') window.scrollTo({top:0,behavior:'smooth'});
 }
 
-/* ---------- FEED ---------- */
+/* ---------- FEED (plein écran, type TikTok) ---------- */
 function viewFeed(u){
-  const msgs=S.messages.filter(m=>m.to==='all'||m.to===u.id).slice(-4).reverse();
+  const msgs=S.messages.filter(m=>m.to==='all'||m.to===u.id).slice(-3).reverse();
   const posts=S.posts.slice().sort((a,b)=>b.at-a.at);
-  let h='';
+  let h='<div class="tf-logo">SV</div><div class="tfeed">';
   if(msgs.length){
-    h+='<div class="sec-title">Messages de l’administration</div>';
-    h+=msgs.map(m=>'<div class="banner"><b>'+esc(m.from)+'</b> · '+ago(m.at)+'<br>'+esc(m.text)+'</div>').join('');
+    h+='<div class="tf-msg">'+msgs.map(m=>'<div class="tf-banner"><b>'+esc(m.from)+'</b> · '+esc(m.text)+'</div>').join('')+'</div>';
   }
-  h+='<div class="card"><div class="post-head" style="margin-bottom:10px">'+ava(u)+
-     '<div class="grow"><b>'+esc(u.name)+'</b><div class="muted">'+subsOf(u)+' abonné(s)</div></div></div>'+
-     '<textarea id="postText" placeholder="Publie quelque chose…"></textarea>'+
-     '<div class="row" style="margin-top:8px;gap:6px">'+
-     '<label class="ghost sm" style="margin:0;text-transform:none;letter-spacing:0;cursor:pointer">📷 Photo'+
-     '<input id="postFile" type="file" accept="image/*" style="display:none" onchange="pickPostPhoto()"/></label>'+
-     '<span class="grow"></span><span class="muted">'+subsOf(u)+' abonné(s)</span>'+
-     '<button class="btn sm" onclick="createPost()">Publier</button></div>'+
-     '<div id="postPreview"></div></div>';
-  h+='<div class="sec-title">Fil d’actualité</div>';
-  if(!posts.length) h+='<div class="card empty">Aucune publication pour le moment.<br><span class="muted">Sois le premier à publier.</span></div>';
-  h+=posts.map(p=>{
+  if(!posts.length){
+    h+='<div class="tf-empty"><div class="tf-empty-ico">🎬</div><b>Aucune publication</b>'+
+       '<span class="muted">Appuie sur ＋ pour publier ta première photo.</span>'+
+       '<button class="btn" style="margin-top:14px" onclick="openCompose()">Créer un post</button></div>';
+  }
+  h+=posts.map(function(p){
     const a=user(p.author)||{id:p.author,name:p.author,avatar:'?',color:'#444',follows:[]};
-    const liked=p.likes.indexOf(u.id)>=0, isMe=p.author===u.id;
-    return '<div class="card"><div class="post-head">'+ava(a)+
-      '<div class="grow"><button class="link" onclick="openProfile(\''+esc(p.author)+'\')">'+
-      '<div class="name ell">'+esc(a.name)+(a.role==='admin'?' <span class="badge acc">admin</span>':'')+'</div></button>'+
-      '<div class="muted">@'+esc(p.author)+' · '+ago(p.at)+'</div></div>'+
-      (isMe?'':'<button class="'+(amFollower(a)?'okbtn':'btn sm')+'" onclick="toggleFollow(\''+esc(p.author)+'\')">'+(amFollower(a)?'Abonné ✓':'S’abonner')+'</button>')+
-      '</div><p style="margin:10px 0 8px">'+esc(p.text)+'</p>'+(p.image?'<img class="pimg" src="'+p.image+'" alt=""/>':'')+
-      '<div class="row"><button class="ghost sm" onclick="like(\''+p.id+'\')">'+(liked?'❤️':'🤍')+' '+p.likes.length+'</button>'+
-      '<span class="badge">'+subsOf(a)+' abonnés</span></div></div>';
+    const liked=p.likes.indexOf(u.id)>=0, isMe=p.author===u.id, nb=(p.comments||[]).length;
+    const bg=p.image?('style="background-image:url('+p.image+')"'):('style="background:linear-gradient(160deg,'+(a.color||'#7c4dff')+'44,#0d0c12 72%)"');
+    return '<section class="tpost" id="post_'+p.id+'" '+bg+'>'+
+      '<div class="tpost-shade"></div>'+
+      '<div class="trail">'+
+        '<button class="tava" onclick="openProfile(\''+esc(p.author)+'\')">'+ava(a,46)+'</button>'+
+        (isMe?'':'<button class="tfollow '+(amFollower(a)?'on':'')+'" onclick="toggleFollow(\''+esc(p.author)+'\')">'+(amFollower(a)?'✓':'+')+'</button>')+
+        '<button class="tact" onclick="likePost(\''+p.id+'\',this)"><span class="tico'+(liked?' liked':'')+'">'+(liked?'❤️':'🤍')+'</span><span class="tnum">'+p.likes.length+'</span></button>'+
+        '<button class="tact" onclick="openPost(\''+p.id+'\')"><span class="tico">💬</span><span class="tnum" id="cmt_'+p.id+'">'+nb+'</span></button>'+
+        '<button class="tact" onclick="sharePost(\''+p.id+'\')"><span class="tico">↗️</span><span class="tnum">Partager</span></button>'+
+      '</div>'+
+      '<div class="tinfo">'+
+        '<button class="tname" onclick="openProfile(\''+esc(p.author)+'\')">@'+esc(p.author)+'</button>'+
+        (p.text?'<div class="tcap">'+esc(p.text)+'</div>':'')+
+        '<div class="tmeta">'+ago(p.at)+' · '+subsOf(a)+' abonnés</div>'+
+        '<button class="treply" onclick="openPost(\''+p.id+'\')">Répondre…</button>'+
+      '</div></section>';
   }).join('');
+  h+='</div>';
   return h;
 }
 let postImage=null;
@@ -524,9 +619,10 @@ function clearPostPhoto(){
 function createPost(){
   const u=me(), tx=val('postText').trim();
   if(tx.length<2&&!postImage){toast('Écris un texte ou choisis une photo');return}
-  S.posts.push({id:uid(),author:u.id,text:tx,image:postImage||null,likes:[],at:now()});
+  S.posts.push({id:uid(),author:u.id,text:tx,image:postImage||null,likes:[],comments:[],at:now()});
   postImage=null;
-  save(); renderView(); toast('Publication envoyée');
+  const t=document.getElementById('postText'); if(t)t.value='';
+  closeCompose(); save(); go('feed'); toast('Publication envoyée');
 }
 function like(id){
   const u=me(), p=S.posts.find(x=>x.id===id); if(!p)return;
@@ -786,6 +882,11 @@ function viewProfile(u,id){
     h+='<div class="row" style="margin-bottom:12px"><button class="ghost sm" onclick="go(\'events\')">← Classement</button><button class="btn sm" onclick="startCall(\''+esc(target.id)+'\')">📞 Appeler</button></div>';
   }
 
+  if(mine){
+    h+='<div class="card"><div class="row">'+
+       (u.role==='admin'?'<button class="ghost sm" onclick="go(\'admin\')">⚙️ Admin</button>':'')+
+       '<span class="grow"></span><button class="danger" onclick="doLogout()">Se déconnecter</button></div></div>';
+  }
   h+='<div class="sec-title">'+(mine?'Mes publications':'Ses publications')+'</div>';
   const list=S.posts.filter(p=>p.author===target.id).sort((a,b)=>b.at-a.at);
   h+= list.length? list.map(p=>'<div class="card tight"><div class="muted">'+ago(p.at)+'</div>'+esc(p.text)+
@@ -961,6 +1062,11 @@ function resetDemo(){
 }
 
 /* ===================== BOOT ===================== */
+function sigFeed(o){
+  if(!o)return '';
+  const p0=(o.posts&&o.posts[0])||{};
+  return [(o.posts||[]).length,p0.id||'',(p0.likes||[]).length,(p0.comments||[]).length,(o.messages||[]).length].join('|');
+}
 async function pullRemote(){
   if(document.hidden||tab==='room'||SB_PUSH_T)return;
   const ae=document.activeElement;
@@ -970,9 +1076,11 @@ async function pullRemote(){
   const j=JSON.stringify(r.doc); if(j===SB_LAST)return;
   SB_LAST=j; if(r.updated_at)SB_TS=r.updated_at;
   const sess=S?S.session:null;
+  const sigOld=sigFeed(S), sigNew=sigFeed(r.doc);
   S=r.doc; S.session=sess;
   try{localStorage.setItem(KEY,JSON.stringify(docOf(r.doc)))}catch(e){}
-  render();
+  const sheetOpen=document.getElementById('postSheet')&&!document.getElementById('postSheet').classList.contains('hidden');
+  if(tab!=='feed'||sigOld!==sigNew){ if(!sheetOpen) render(); else if(tab==='feed') renderTabs(); }
 }
 (async function(){
 try{
@@ -997,6 +1105,83 @@ try{
 }
 })();
 
+/* ---------- POSTS : likes, réponses, partage ---------- */
+function likePost(id,btn){
+  const u=me(), p=S.posts.find(x=>x.id===id); if(!u||!p)return;
+  const i=p.likes.indexOf(u.id);
+  if(i>=0)p.likes.splice(i,1); else p.likes.push(u.id);
+  save();
+  const on=p.likes.indexOf(u.id)>=0;
+  if(btn){
+    const ic=btn.querySelector('.tico'), n=btn.querySelector('.tnum');
+    if(ic){ic.textContent=on?'❤️':'🤍';ic.classList.toggle('liked',on);ic.style.animation='none';void ic.offsetWidth;ic.style.animation=''}
+    if(n)n.textContent=p.likes.length;
+  }
+  if(on)burstHearts();
+}
+function burstHearts(){
+  const em=['❤️','💜','🔥','✨'];
+  for(let i=0;i<4;i++){
+    const d=document.createElement('div');
+    d.className='heartburst'; d.textContent=em[Math.floor(Math.random()*em.length)];
+    d.style.left=(window.innerWidth-70-Math.random()*30)+'px';
+    d.style.top=(window.innerHeight*0.55-Math.random()*40)+'px';
+    d.style.animationDelay=(i*70)+'ms';
+    document.body.appendChild(d);
+    setTimeout(function(){d.remove()},1100);
+  }
+}
+function sharePost(id){
+  const p=S.posts.find(x=>x.id===id); if(!p)return;
+  const url='https://hcosaramart-commits.github.io/svora/';
+  const txt=(user(p.author)?user(p.author).name:p.author)+' sur SV : '+(p.text||'photo');
+  if(navigator.share){navigator.share({title:'SV',text:txt,url:url}).catch(function(){})}
+  else{try{navigator.clipboard.writeText(url);toast('Lien copié')}catch(e){toast(url)}}
+}
+let psId=null;
+function openPost(id){
+  const p=S.posts.find(x=>x.id===id); if(!p)return;
+  psId=id;
+  const a=user(p.author)||{id:p.author,name:p.author,avatar:'?',color:'#444'};
+  const sp=document.getElementById('psPost');
+  if(sp)sp.innerHTML='<div style="display:flex;gap:10px;align-items:center;margin:10px 0">'+ava(a,40)+
+    '<div><div class="name">'+esc(a.name)+'</div><div class="muted">@'+esc(p.author)+' · '+ago(p.at)+'</div></div></div>'+
+    (p.text?'<div style="font-size:14px;margin-bottom:8px">'+esc(p.text)+'</div>':'')+
+    (p.image?'<img class="pimg" src="'+p.image+'" alt=""/>':'');
+  psRender();
+  const el=document.getElementById('postSheet'); if(el)el.classList.remove('hidden');
+}
+function closePost(){ const el=document.getElementById('postSheet'); if(el)el.classList.add('hidden'); psId=null; }
+function psRender(){
+  const p=S.posts.find(x=>x.id===psId); const el=document.getElementById('psList'); if(!p||!el)return;
+  const cs=(p.comments||[]).slice().sort((a,b)=>a.at-b.at);
+  const t=document.getElementById('psTitle'); if(t)t.textContent='Réponses ('+cs.length+')';
+  el.innerHTML=cs.length?cs.map(function(c){
+    const a=user(c.author)||{id:c.author,name:c.author,avatar:'?',color:'#444'};
+    return '<div class="cmtq">'+ava(a,32)+'<div class="grow"><div class="name" style="font-size:13px">'+esc(a.name)+
+      ' <span class="muted">· '+ago(c.at)+'</span></div><div style="font-size:14px">'+esc(c.text)+'</div></div></div>';
+  }).join(''):'<div class="empty" style="padding:16px 0">Aucune réponse. Sois le premier.</div>';
+}
+function replyPost(){
+  const u=me(), p=S.posts.find(x=>x.id===psId);
+  const inp=document.getElementById('psInput'); const t=inp?inp.value.trim():'';
+  if(!u||!p||!t)return;
+  p.comments=p.comments||[];
+  p.comments.push({id:uid(),author:u.id,text:t,at:now()});
+  save();
+  if(inp)inp.value='';
+  psRender();
+  const c=document.getElementById('cmt_'+p.id); if(c)c.textContent=p.comments.length;
+  toast('Réponse envoyée');
+}
+/* ---------- PUBLICATION (feuille) ---------- */
+function openCompose(){
+  postImage=null;
+  const pv=document.getElementById('postPreview'); if(pv)pv.innerHTML='';
+  const t=document.getElementById('postText'); if(t)t.value='';
+  const el=document.getElementById('compose'); if(el)el.classList.remove('hidden');
+}
+function closeCompose(){ const el=document.getElementById('compose'); if(el)el.classList.add('hidden'); }
 /* ===================== APPELS AUDIO / VIDÉO ===================== */
 const CALL_ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
 let CALL=null, CALL_INC=null, CALL_SEEN={}, CALL_RING_T=null;
