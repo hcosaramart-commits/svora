@@ -218,6 +218,12 @@ font-size:13px;padding:8px 14px;border-radius:999px}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes slideUp{from{transform:translateY(30px)}to{transform:none}}
+.ndot{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:9px;background:var(--bad);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 0 2px var(--bg)}
+.nitem{display:flex;gap:11px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.nitem:last-child{border-bottom:none}
+.nitem.unread{background:linear-gradient(90deg,rgba(124,77,255,.10),transparent);margin:0 -14px;padding-left:14px;padding-right:14px}
+.nico{width:33px;height:33px;border-radius:11px;background:var(--card2);display:flex;align-items:center;justify-content:center;flex:0 0 33px;font-size:15px}
+.nempty{text-align:center;padding:28px 12px;color:var(--muted);line-height:1.6}
 .sheet{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;background:rgba(0,0,0,.55);animation:fadeIn .18s ease}
 .sheet.hidden{display:none!important}
 .sheet-in{width:100%;max-height:84vh;background:var(--card);border-radius:22px 22px 0 0;
@@ -299,6 +305,7 @@ padding:14px 14px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;anima
     <div class="in">
       <img class="brand sm" src="logo.png" alt="SV"/>
       <div class="grow"></div>
+      <button class="ghost sm" id="btnBell" onclick="openNotifs()" style="padding:6px 9px;position:relative" title="Notifications"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15.6V10a6 6 0 0 0-12 0v5.6L4.2 18h15.6z"/><path d="M9.8 21a2.4 2.4 0 0 0 4.4 0"/></svg><span id="bellDot" class="ndot hidden">0</span></button>
       <span id="whoBadge" class="badge acc"></span>
       <button class="ghost sm" id="btnAdmin" onclick="go('admin')" style="display:none;padding:7px 10px"></button><button class="ghost sm" onclick="doLogout()">Quitter</button>
     </div>
@@ -307,6 +314,14 @@ padding:14px 14px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;anima
   <nav id="tabs"></nav>
 </section>
 
+
+<div id="notifSheet" class="sheet hidden">
+ <div class="sheet-in">
+  <div class="sheet-bar"></div>
+  <div class="between"><b>Notifications</b><div class="row"><button class="ghost sm" onclick="markAllRead()">Tout lire</button><button class="ghost sm" onclick="closeNotifs()">Fermer</button></div></div>
+  <div id="notifList"></div>
+ </div>
+</div>
 
 <div id="compose" class="sheet hidden">
  <div class="sheet-in">
@@ -382,6 +397,7 @@ function seed(){
       {id:uid(),from:'SV',to:'all',text:'Bienvenue sur SV.',at:t}
     ],
     events:[],
+    notifs:[],
     session:null
   };
 }
@@ -497,6 +513,8 @@ function hashPass(p){return sha256hex('sv1|'+p)}
 
 function migrate(){
   let changed=false;
+  if(!Array.isArray(S.notifs))S.notifs=[];
+  if(!S.livePresence||typeof S.livePresence!=='object')S.livePresence={};
   if(typeof S.schema!=='number'||S.schema<VERSION){
     const bots=['Lina','Marco','Neya'];
     const keep=S.users.filter(u=>bots.indexOf(u.id)===-1);
@@ -566,6 +584,7 @@ function renderInner(){
   const auth=document.getElementById('authScreen'), app=document.getElementById('appScreen');
   if(!u){camStop();auth.classList.remove('hidden');app.classList.add('hidden');return}
   auth.classList.add('hidden');app.classList.remove('hidden');
+  updateBell();
   document.getElementById('whoBadge').textContent=(u.role==='admin'?'👑 ':'')+u.name;
   const ga=document.getElementById('btnAdmin'); if(ga){ga.style.display=(u.role==='admin')?'':'none'; if(u.role==='admin'&&!ga.innerHTML)ga.innerHTML=ico('gear');}
   renderTabs(); renderView();
@@ -598,7 +617,11 @@ function renderView(){
   }
   if(tab==='room'){document.body.classList.add('live-mode');setTimeout(attachCam,0)}
   else{document.body.classList.remove('live-mode')}
-  if(tab==='room') startTick();
+  if(tab==='room'){
+    startTick();
+    const rl=S.lives.find(x=>x.id===roomId);
+    if(rl&&rl.host!==u.id) startRoomPresence(); else stopRoomPresence();
+  } else stopRoomPresence();
   document.body.classList.toggle('feed-mode',tab==='feed');
   if(tab!=='feed') window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -686,7 +709,7 @@ function toggleFollow(targetId){
   if(!Array.isArray(t.follows))t.follows=[];
   const i=t.follows.indexOf(u.id);
   if(i>=0){t.follows.splice(i,1);toast('Désabonné de '+t.name)}
-  else{t.follows.push(u.id);toast('Abonné à '+t.name)}
+  else{t.follows.push(u.id);toast('Abonné à '+t.name);addNotif(t.id,'follow',u.name+' s’est abonné à toi','profile:'+u.id)}
   save(); render();
 }
 
@@ -727,7 +750,9 @@ function startLive(){
   if(!canLive(u)){toast('Il faut plus de 2 abonnés pour lancer un live');return}
   const t=val('liveTitle').trim()||('Live de '+u.name);
   const l={id:uid(),host:u.id,title:t,status:'live',viewers:0,startedAt:now(),comments:[]};
-  S.lives.unshift(l); save(); roomId=l.id; tab='room'; render();
+  S.lives.unshift(l);
+  S.users.forEach(function(x){if(x.id!==u.id&&Array.isArray(x.follows)&&x.follows.indexOf(u.id)>=0)addNotif(x.id,'live',u.name+' est en direct : '+t,'live:'+l.id)});
+  save(); roomId=l.id; tab='room'; render();
   camFacing='environment'; camStart(); toast('Tu es en live');
 }
 function openRoom(id){roomId=id; tab='room'; render();}
@@ -752,7 +777,7 @@ function viewRoom(u){
      '<div class="hsub">'+subsOf(host)+' abonnés</div></div>'+
      (isHost?'':'<button class="follow '+(amFollower(host)?'on':'')+'" onclick="toggleFollow(\''+esc(host.id)+'\')">'+(amFollower(host)?'Abonné':'S’abonner')+'</button>')+
      '</div><div class="meta">'+(suspended?'<span class="badge bad">suspendu</span>':'<span class="badge live">● LIVE</span>')+
-     '<span class="vcount" id="viewersBox">👁 '+l.viewers+'</span></div></div>';
+     '<span class="vcount" id="viewersBox">👁 '+liveViewerCount(l)+'</span></div></div>';
   h+='<div class="bottom">';
   if(isHost){
     h+='<div class="tools">'+
@@ -802,6 +827,7 @@ function addComment(id){
   if(l.status==='suspended'){toast('Commentaires fermés');return false}
   l.comments=l.comments||[];
   l.comments.push({author:u.name,text:tx,at:now()});
+  addNotif(l.host,'comment',u.name+' a commenté « '+l.title+' » : '+tx.slice(0,70),'live:'+l.id);
   save();
   const list=document.getElementById('cmtList');
   if(list){
@@ -818,12 +844,43 @@ function startTick(){
   const l=S.lives.find(x=>x.id===roomId); if(!l)return;
   tick=setInterval(()=>{
     const cur=S.lives.find(x=>x.id===roomId);
-    if(!cur||cur.status!=='live'){clearInterval(tick);tick=null;return}
-    cur.viewers+=Math.floor(Math.random()*3);
-    const box=document.getElementById('viewersBox'); if(box)box.textContent='👁 '+cur.viewers;
-    tick._n=(tick._n||0)+1;
-    if(tick._n%4===0)save();
-  },4000);
+    if(!cur||cur.status!=='live'){clearInterval(tick);tick=null;stopRoomPresence();return}
+    updateViewers(cur);
+  },5000);
+}
+
+/* ---------- PRÉSENCE DES LIVES (vrais spectateurs) ---------- */
+let roomPresenceT=null;
+function livePrune(l){
+  if(!S.livePresence||typeof S.livePresence!=='object')S.livePresence={};
+  const pr=S.livePresence[l.id]||(S.livePresence[l.id]={});
+  const t=now(); for(const k in pr){if(t-pr[k]>50000)delete pr[k]}
+  return pr;
+}
+function liveViewerCount(l){
+  if(!l)return 0;
+  const pr=(S.livePresence&&S.livePresence[l.id])||{};
+  const t=now(); let n=1;
+  for(const k in pr){if(t-pr[k]<=50000)n++}
+  return n;
+}
+function updateViewers(l){
+  const box=document.getElementById('viewersBox');
+  if(box&&l)box.textContent='👁 '+liveViewerCount(l);
+}
+function stopRoomPresence(){if(roomPresenceT){clearInterval(roomPresenceT);roomPresenceT=null}}
+function startRoomPresence(){
+  stopRoomPresence();
+  const beat=function(){
+    const u=me(), l=S.lives.find(x=>x.id===roomId);
+    if(!u||!l||l.status!=='live'||l.host===u.id)return;
+    const pr=livePrune(l);
+    pr[u.id]=now();
+    updateViewers(l);
+    sbSchedule();
+  };
+  beat();
+  roomPresenceT=setInterval(beat,15000);
 }
 
 /* ---------- CAMERA ---------- */
@@ -1102,6 +1159,8 @@ function adminMessage(){
   const txt=val('msgText').trim(), to=val('msgTo');
   if(txt.length<3){toast('Message trop court');return}
   S.messages.push({id:uid(),from:'SV',to:to,text:txt,at:now()});
+  if(to==='all'){S.users.forEach(function(x){if(x.id!=='SV')addNotif(x.id,'admin','📣 '+txt,null)})}
+  else addNotif(to,'admin','📣 '+txt,null);
   save(); render(); toast('Message envoyé');
 }
 function adminEvent(){
@@ -1127,7 +1186,7 @@ function sigFeed(o){
   return [(o.posts||[]).length,p0.id||'',(p0.likes||[]).length,(p0.comments||[]).length,(o.messages||[]).length].join('|');
 }
 async function pullRemote(){
-  if(document.hidden||tab==='room'||SB_PUSH_T)return;
+  if(document.hidden||SB_PUSH_T)return;
   const ae=document.activeElement;
   if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'))return;
   const r=await sbRead(); if(!r||!r.doc||!Array.isArray(r.doc.users))return;
@@ -1135,11 +1194,41 @@ async function pullRemote(){
   const j=JSON.stringify(r.doc); if(j===SB_LAST)return;
   SB_LAST=j; if(r.updated_at)SB_TS=r.updated_at;
   const sess=S?S.session:null;
-  const sigOld=sigFeed(S), sigNew=sigFeed(r.doc);
-  S=r.doc; S.session=sess;
-  try{localStorage.setItem(KEY,JSON.stringify(docOf(r.doc)))}catch(e){}
+  const u0=sess?user(sess):null;
+  const unread0=u0?unreadCount(u0):0;
+  const remote=r.doc;
+  if(!Array.isArray(remote.notifs))remote.notifs=[];
+  if(S&&Array.isArray(S.notifs)&&S.notifs.length){
+    const seen={}; remote.notifs.forEach(n=>{seen[n.id]=1});
+    S.notifs.forEach(n=>{if(!seen[n.id])remote.notifs.push(n)});
+    remote.notifs.sort((x,y)=>x.at-y.at);
+    if(remote.notifs.length>400)remote.notifs=remote.notifs.slice(-400);
+  }
+  const sigOld=sigFeed(S), sigNew=sigFeed(remote);
+  S=remote; S.session=sess;
+  try{localStorage.setItem(KEY,JSON.stringify(docOf(remote)))}catch(e){}
+  const u=sess?user(sess):null;
+  if(u&&unreadCount(u)>unread0){const nn=myNotifs(u)[0]; if(nn)toast(nn.text)}
+  if(tab==='room'){ roomSoftSync(u); return; }
   const sheetOpen=document.getElementById('postSheet')&&!document.getElementById('postSheet').classList.contains('hidden');
   if(tab!=='feed'||sigOld!==sigNew){ if(!sheetOpen) render(); else if(tab==='feed') renderTabs(); }
+}
+function roomSoftSync(u){
+  const l=S.lives.find(x=>x.id===roomId);
+  if(!l||l.status==='ended'){
+    toast('Le live est terminé'); camStop(); stopRoomPresence(); tab='lives'; roomId=null; render(); return;
+  }
+  const list=document.getElementById('cmtList');
+  const n=(l.comments||[]).length;
+  if(list&&list.dataset.n!==String(n)){
+    list.dataset.n=String(n);
+    list.innerHTML=(l.comments&&l.comments.length)
+      ? l.comments.map(c=>'<div class="c"><b>'+esc(c.author)+'</b><br>'+esc(c.text)+'</div>').join('')
+      : '<div class="c muted">Sois le premier à commenter…</div>';
+    list.scrollTop=list.scrollHeight;
+  }
+  updateViewers(l);
+  updateBell();
 }
 (async function(){
 try{
@@ -1163,6 +1252,55 @@ try{
     '<p style="color:#9a97ad;font-size:12px">Détail : '+err.message+'</p></div>';
 }
 })();
+
+/* ---------- NOTIFICATIONS ---------- */
+function addNotif(to,type,text,link,at){
+  if(!to||!S)return;
+  if(!Array.isArray(S.notifs))S.notifs=[];
+  const u=me(); if(u&&u.id===to)return;
+  const t=at||now();
+  if(S.notifs.some(n=>n.to===to&&n.type===type&&n.text===text&&(t-n.at)<300000))return;
+  S.notifs.push({id:uid(),to:to,type:type,text:text,link:link||null,at:t,read:false});
+  if(S.notifs.length>400)S.notifs=S.notifs.slice(-400);
+}
+function myNotifs(u){return arr(S,'notifs').filter(n=>n.to===u.id).sort((a,b)=>b.at-a.at)}
+function unreadCount(u){return myNotifs(u).filter(n=>!n.read).length}
+function updateBell(){
+  const d=document.getElementById('bellDot'); if(!d)return;
+  const u=me();
+  if(!u){d.classList.add('hidden');return}
+  const n=unreadCount(u);
+  if(n){d.textContent=n>9?'9+':String(n);d.classList.remove('hidden')}else{d.classList.add('hidden')}
+}
+function notifIco(t){return t==='live'?'●':t==='comment'?'💬':t==='follow'?'＋':t==='admin'?'📣':'🔔'}
+function openNotifs(){
+  const u=me(); if(!u)return;
+  const box=document.getElementById('notifList');
+  if(!box)return;
+  const list=myNotifs(u);
+  box.innerHTML=list.length? list.map(function(n){
+    return '<div class="nitem'+(n.read?'':' unread')+'" onclick="openNotif(\''+n.id+'\')">'+
+      '<div class="nico">'+notifIco(n.type)+'</div>'+
+      '<div style="flex:1"><div>'+esc(n.text)+'</div><div class="muted" style="margin-top:2px">'+ago(n.at)+'</div></div></div>';
+  }).join('') : '<div class="nempty">Aucune notification pour l’instant.<br>Abonnements, commentaires et lives apparaîtront ici.</div>';
+  document.getElementById('notifSheet').classList.remove('hidden');
+}
+function closeNotifs(){const el=document.getElementById('notifSheet');if(el)el.classList.add('hidden')}
+function markAllRead(){
+  const u=me(); if(!u)return;
+  arr(S,'notifs').forEach(n=>{if(n.to===u.id)n.read=true});
+  save(); openNotifs(); updateBell(); toast('Notifications lues');
+}
+function openNotif(id){
+  const u=me(), n=arr(S,'notifs').find(x=>x.id===id); if(!u||!n)return;
+  n.read=true; save(); updateBell(); closeNotifs();
+  const link=n.link||'', i=link.indexOf(':');
+  const kind=link.slice(0,i), ref=link.slice(i+1);
+  if(kind==='live'&&S.lives.some(l=>l.id===ref&&l.status==='live')){openRoom(ref);return}
+  if(kind==='post'&&S.posts.some(p=>p.id===ref)){go('feed');setTimeout(function(){openPost(ref)},80);return}
+  if(kind==='profile'&&user(ref)){openProfile(ref);return}
+  render();
+}
 
 /* ---------- POSTS : likes, réponses, partage ---------- */
 function likePost(id,btn){
@@ -1227,6 +1365,7 @@ function replyPost(){
   if(!u||!p||!t)return;
   p.comments=p.comments||[];
   p.comments.push({id:uid(),author:u.id,text:t,at:now()});
+  addNotif(p.author,'comment',u.name+' a répondu à ta publication : '+t.slice(0,70),'post:'+p.id);
   save();
   if(inp)inp.value='';
   psRender();
