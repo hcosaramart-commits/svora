@@ -677,6 +677,8 @@ function migrate(){
   if(!Array.isArray(S.pushSubs))S.pushSubs=[];
   if(!Array.isArray(S.dms))S.dms=[];
   S.dms.forEach(function(m){if(!m.id)m.id=uid()});
+  if(!Array.isArray(S.redeem))S.redeem=[];
+  if(!Array.isArray(S.codes)||!S.codes.length)S.codes=[{code:'5555',dop:20,at:now()}];
   (S.posts||[]).forEach(function(p){(p.comments||[]).forEach(function(c){if(!c.id)c.id=uid()})});
   (S.lives||[]).forEach(function(l){(l.comments||[]).forEach(function(c){if(!c.id)c.id=uid()})});
   S.users.forEach(function(x){
@@ -1439,6 +1441,10 @@ function viewProfile(u,id){
        '<label>Nouveau mot de passe</label><input id="pwNew" type="password" placeholder="6 caractères minimum"/>'+
        '<label>Confirmation</label><input id="pwNew2" type="password"/>'+
        '<div style="height:12px"></div><button class="btn sm" onclick="changePass()">Mettre à jour</button></div>';
+    h+='<div class="card"><b>Paramètres</b>'+
+       '<label>Code cadeau</label><input id="giftCode" placeholder="Entre ton code" autocapitalize="characters" autocomplete="off"/>'+
+       '<div class="muted" style="margin-top:6px">Chaque code ne marche qu’une fois par compte.</div>'+
+       '<div style="height:12px"></div><button class="btn sm" onclick="redeemCode()">Valider le code</button></div>';
     h+=shopCard(u);
   }else{
     h+='<div class="row" style="margin-bottom:12px"><button class="ghost sm" onclick="go(\'events\')">← Classement</button>'+
@@ -1479,6 +1485,20 @@ function uploadAvatar(){
     img.src=fr.result;
   };
   fr.readAsDataURL(f);
+}
+function redeemCode(){
+  const u=me(); if(!u)return;
+  const c=String(val('giftCode')||'').trim().toUpperCase().replace(/\s+/g,'');
+  if(!c){toast('Entre un code');return}
+  const gift=(S.codes||[]).find(function(g){return String(g.code).toUpperCase()===c});
+  if(!gift){toast('Code invalide');return}
+  if(!Array.isArray(S.redeem))S.redeem=[];
+  if(S.redeem.some(function(r){return r.u===u.id&&String(r.code).toUpperCase()===c})){toast('Code déjà utilisé sur ce compte');return}
+  S.redeem.push({u:u.id,code:c,at:now()});
+  const gain=Number(gift.dop)||0;
+  addDop(u,gain);
+  save(); burst('stars'); render();
+  toast('Code validé : +'+gain+' Dopamine ⚡');
 }
 function saveProfile(){
   const u=me(), n=val('pfName').trim();
@@ -1556,6 +1576,15 @@ function viewAdmin(u){
   }).join('');
   h+='</div></div>';
 
+  h+='<div class="adm-sec"><div class="adm-head">'+ico('trophy')+' Codes cadeaux</div><div class="card">'+
+     '<label>Code</label><input id="cdCode" placeholder="ex : 5555" autocapitalize="characters"/>'+
+     '<label>Dopamine offerte</label><input id="cdDop" type="number" min="0" placeholder="20"/>'+
+     '<div style="height:12px"></div><button class="btn sm" onclick="adminAddCode()">Créer le code</button>'+
+     '<div style="height:8px"></div>'+
+     (S.codes||[]).map(function(c){return '<div class="item"><div class="grow"><b>'+esc(c.code)+'</b>'+
+        '<div class="muted">'+c.dop+' Dopamine · '+((S.redeem||[]).filter(function(r){return String(r.code).toUpperCase()===String(c.code).toUpperCase()}).length)+' utilisation(s)</div></div>'+
+        '<button class="danger sm" onclick="adminDelCode(\''+esc(c.code)+'\')">Supprimer</button></div>'}).join('')+
+     '</div></div>';
   h+='<div class="adm-sec"><div class="adm-head">'+ico('megaphone')+' Message administratif</div><div class="card">'+
      '<label>Destinataire</label><select id="msgTo"><option value="all">Tous les membres</option>'+
      S.users.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select>'+
@@ -1633,6 +1662,23 @@ function adminMessage(){
   if(to==='all'){S.users.forEach(function(x){if(x.id!=='SV')addNotif(x.id,'admin','📣 '+txt,null)})}
   else addNotif(to,'admin','📣 '+txt,null);
   save(); render(); toast('Message envoyé');
+}
+function adminAddCode(){
+  const u=me(); if(!u||u.role!=='admin')return;
+  const c=String(val('cdCode')||'').trim().toUpperCase().replace(/\s+/g,'');
+  const d=Math.max(0,parseInt(val('cdDop'),10)||0);
+  if(c.length<3){toast('Code trop court');return}
+  if(!d){toast('Indique la Dopamine');return}
+  if(!Array.isArray(S.codes))S.codes=[];
+  if(S.codes.some(function(g){return String(g.code).toUpperCase()===c})){toast('Ce code existe déjà');return}
+  S.codes.push({code:c,dop:d,at:now()});
+  save(); render(); toast('Code '+c+' créé');
+}
+function adminDelCode(code){
+  const u=me(); if(!u||u.role!=='admin')return;
+  S.codes=(S.codes||[]).filter(function(g){return String(g.code).toUpperCase()!==String(code).toUpperCase()});
+  if(!S.codes.length)S.codes=[{code:'5555',dop:20,at:now()}];
+  save(); render(); toast('Code supprimé');
 }
 function adminDelMsg(id){
   const u=me(); if(!u||u.role!=='admin')return;
