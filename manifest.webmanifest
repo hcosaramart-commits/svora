@@ -1,0 +1,31 @@
+{
+  "name": "SV",
+  "short_name": "SV",
+  "description": "Le réseau des lives",
+  "start_url": "/svora/",
+  "scope": "/svora/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0c12",
+  "theme_color": "#0d0c12",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
