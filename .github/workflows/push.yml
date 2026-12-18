@@ -1,0 +1,25 @@
+name: Push notifications SV
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install web-push
+        run: npm install web-push@3 --no-fund --no-audit
+      - name: Send pending notifications
+        env:
+          SB_URL: https://kvtweqmovgbqugtmhgkh.supabase.co
+          SB_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2dHdlcW1vdmdicXVndG1oZ2toIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MzQ3MTEsImV4cCI6MjExMzExMDcxMX0.nG4kHlKqQLNSaeec-OCRZkYOg8lY-dGiXhgQEJSDqz8
+        run: node push-worker.js
