@@ -1,0 +1,77 @@
+name: Build iOS IPA
+on:
+  push:
+    paths:
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Prepare web assets
+        run: |
+          mkdir -p www
+          cp index.html manifest.webmanifest icon-192.png icon-512.png icon-180.png logo.png www/
+          ls -la www
+      - name: Capacitor iOS project
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
+          npx cap init SV io.github.hcosaramartcommits.sv --web-dir=www
+          npx cap add ios
+          npx cap sync ios
+      - name: Info.plist permissions
+        run: |
+          P=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'SV utilise la camera pour les lives et les appels video.'" "$P" || true
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'SV utilise le micro pour les lives et les appels.'" "$P" || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'SV accede aux photos pour les publications.'" "$P" || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string 'SV enregistre les photos des publications.'" "$P" || true
+          plutil -p "$P" | head -40
+      - name: Build unsigned app
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath ../build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee -a ../../build.log
+          cd ../..
+          ls -la ios/build/Build/Products/Release-iphoneos/ | tee -a build.log
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry SV.ipa Payload
+          ls -la SV.ipa | tee -a build.log
+          unzip -l SV.ipa | head -5 | tee -a build.log
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sv-ipa
+          path: SV.ipa
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ipa-${{ github.run_number }}
+          name: SV IPA ${{ github.run_number }}
+          body: Application iOS SV (non signee, installation via Sideloadly ou AltStore)
+          files: SV.ipa
+      - name: Save log
+        if: always()
+        run: |
+          { echo "== result =="; ls -la ios/build/Build/Products/Release-iphoneos/ 2>&1; echo "== tail =="; tail -80 build.log 2>/dev/null; } > build-log.txt
+          git config user.name "sv-bot"
+          git config user.email "sv-bot@users.noreply.github.com"
+          git add -f build-log.txt || true
+          git commit -m "ios build log" || true
+          git push || true
