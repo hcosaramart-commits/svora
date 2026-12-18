@@ -329,6 +329,7 @@ const SB_URL='https://kvtweqmovgbqugtmhgkh.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2dHdlcW1vdmdicXVndG1oZ2toIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MzQ3MTEsImV4cCI6MjExMzExMDcxMX0.nG4kHlKqQLNSaeec-OCRZkYOg8lY-dGiXhgQEJSDqz8';
 const SB_H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
 let SB_TS=null, SB_PUSH_T=null, SB_LAST='';
+function arr(o,k){return Array.isArray(o&&o[k])?o[k]:[]}
 function docOf(o){const c2={};for(const k in o){if(k!=='session')c2[k]=o[k]}return c2}
 async function sbRead(){
   try{
@@ -485,6 +486,9 @@ function migrate(){
     if(typeof u.color!=='string'||!u.color){u.color='#7c4dff';changed=true}
     if(typeof u.subsExtra!=='number'){u.subsExtra=0;changed=true}
   }
+  ['users','posts','lives','messages','events'].forEach(function(k){if(!Array.isArray(S[k])){S[k]=[];changed=true}});
+  (S.posts||[]).forEach(function(p0){if(!Array.isArray(p0.likes))p0.likes=[];
+    if(!Array.isArray(p0.comments))p0.comments=[];});
   if(changed)save();
 }
 
@@ -516,6 +520,16 @@ function doLogout(){camStop();S.session=null;save();render();toast('Déconnecté
 
 /* ===================== RENDER ===================== */
 function render(){
+ try{ renderInner(); }catch(e){ showFatal(e); }
+}
+function showFatal(e){
+  const v=document.getElementById('view');
+  if(v)v.innerHTML='<div class="card" style="margin:16px"><b>Un problème est survenu</b><p class="muted">'+esc(String(e&&e.message||e))+'</p>'+
+   '<button class="btn sm" onclick="location.reload()">Recharger</button></div>';
+  const a=document.getElementById('authScreen'); if(a)a.classList.add('hidden');
+  const ap=document.getElementById('appScreen'); if(ap)ap.classList.remove('hidden');
+}
+function renderInner(){
   const u=me();
   const auth=document.getElementById('authScreen'), app=document.getElementById('appScreen');
   if(!u){camStop();auth.classList.remove('hidden');app.classList.add('hidden');return}
@@ -557,8 +571,8 @@ function renderView(){
 
 /* ---------- FEED (plein écran, type TikTok) ---------- */
 function viewFeed(u){
-  const msgs=S.messages.filter(m=>m.to==='all'||m.to===u.id).slice(-3).reverse();
-  const posts=S.posts.slice().sort((a,b)=>b.at-a.at);
+  const msgs=arr(S,'messages').filter(m=>m.to==='all'||m.to===u.id).slice(-3).reverse();
+  const posts=arr(S,'posts').slice().sort((a,b)=>b.at-a.at);
   let h='<img class="tf-logo" src="logo.png" alt="SV"/><div class="tfeed">';
   if(msgs.length){
     h+='<div class="tf-msg">'+msgs.map(m=>'<div class="tf-banner"><b>'+esc(m.from)+'</b> · '+esc(m.text)+'</div>').join('')+'</div>';
@@ -1404,6 +1418,9 @@ async function callPoll(){
   }
 }
 setInterval(callPoll,2500);
+window.addEventListener('error',function(ev){
+  try{ if(document.getElementById('toast')) toast('Erreur : '+(ev.message||'chargement')); }catch(e){}
+});
 </script>
 </body>
 <!-- build 2 -->
