@@ -1,0 +1,58 @@
+== java ==
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+== node ==
+v20.20.2
+== bubblewrap ==
+,-----.        ,--.  ,--.  ,--.
+|  |) /_,--.,--|  |-.|  |-.|  |,---.,--.   ,--,--.--.,--,--.,---.
+|  .-.  |  ||  | .-. | .-. |  | .-. |  |.'.|  |  .--' ,-.  | .-. |
+|  '--' '  ''  | `-' | `-' |  \   --|   .'.   |  |  \ '-'  | '-' '
+`------' `----' `---' `---'`--'`----'--'   '--`--'   `--`--|  |-'
+                                                           `--'    
+[7mversion[0m 1.28.1
+== sdk ==
+ANDROID_HOME=/usr/local/lib/android/sdk
+build-tools
+cmake
+cmdline-tools
+extras
+licenses
+ndk
+packages-list.txt
+platform-tools
+platforms
+== build ==
+,-----.        ,--.  ,--.  ,--.
+|  |) /_,--.,--|  |-.|  |-.|  |,---.,--.   ,--,--.--.,--,--.,---.
+|  .-.  |  ||  | .-. | .-. |  | .-. |  |.'.|  |  .--' ,-.  | .-. |
+|  '--' '  ''  | `-' | `-' |  \   --|   .'.   |  |  \ '-'  | '-' '
+`------' `----' `---' `---'`--'`----'--'   '--`--'   `--`--|  |-'
+                                                           `--'    
+
+
+[7mcli[0m [31mERROR The provided androidSdk isn't correct.[0m
+
+
+BUILD_EXIT=1
+== files ==
+total 300
+drwxr-xr-x 4 runner runner  4096 Dec 18 14:16 .
+drwxr-xr-x 3 runner runner  4096 Dec 18 14:15 ..
+drwxr-xr-x 7 runner runner  4096 Dec 18 14:15 .git
+drwxr-xr-x 3 runner runner  4096 Dec 18 14:15 .github
+-rw-r--r-- 1 runner runner     1 Dec 18 14:15 .nojekyll
+-rw-r--r-- 1 runner runner    44 Dec 18 14:15 README.md
+-rw-r--r-- 1 runner runner  2666 Dec 18 14:16 android.keystore
+-rw-r--r-- 1 runner runner  1248 Dec 18 14:16 build.log
+-rw-r--r-- 1 runner runner 14261 Dec 18 14:15 icon-180.png
+-rw-r--r-- 1 runner runner 15930 Dec 18 14:15 icon-192.png
+-rw-r--r-- 1 runner runner 65882 Dec 18 14:15 icon-512.png
+-rw-r--r-- 1 runner runner 93102 Dec 18 14:15 index.html
+-rw-r--r-- 1 runner runner 65882 Dec 18 14:15 logo.png
+-rw-r--r-- 1 runner runner   622 Dec 18 14:15 manifest.webmanifest
+-rw-r--r-- 1 runner runner  1314 Dec 18 14:15 twa-manifest.json
+== apks ==
+ls: cannot access '*.apk': No such file or directory
+ls: cannot access '*.aab': No such file or directory
