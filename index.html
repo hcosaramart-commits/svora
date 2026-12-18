@@ -249,6 +249,11 @@ font-size:13px;padding:8px 14px;border-radius:999px}
 .shopitem{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
 .shopitem b{display:block;font-size:13px;margin:8px 0 2px}
 .shopitem .price{color:var(--acc2);font-size:12px;font-weight:700}
+.avaw{position:relative;display:inline-block;flex:0 0 auto;vertical-align:middle;filter:drop-shadow(0 0 7px rgba(46,158,87,.5))}
+.avaw>.ava{position:relative;z-index:1}
+.avaring{position:absolute;inset:-6px;border-radius:50%;pointer-events:none;
+-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));
+mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}
 .framedot{width:54px;height:54px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:24px}
 .stickerbar{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
 .stickerbar button{flex:0 0 auto;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:22px;color:var(--txt)}
@@ -515,7 +520,9 @@ const FRAMES=[
   {id:'ice',name:'Glace',price:250,ring:'0 0 0 3px #4dd0ff,0 0 20px #00b0ff'},
   {id:'toxic',name:'Toxique',price:600,ring:'0 0 0 3px #9dff3d,0 0 22px #39ff14'},
   {id:'rainbow',name:'Arc-en-ciel',price:900,ring:'0 0 0 3px #ff4d9d,0 0 18px #7c4dff'},
-  {id:'legend',name:'Légende',price:1500,ring:'0 0 0 4px #fff,0 0 24px #a78bfa'}
+  {id:'legend',name:'Légende',price:1500,ring:'0 0 0 4px #fff,0 0 24px #a78bfa'},
+  {id:'melon',name:'Pastèque rétro',price:0,code:'GAZA',pat:'repeating-conic-gradient(from 0deg,#2f9e57 0 13deg,#0f1c14 13deg 15deg,#ff4d6d 15deg 32deg,#0f1c14 32deg 34deg,#ffd166 34deg 36deg)'},
+  {id:'sunset',name:'Soleil couchant',price:0,code:'SOLEIL',pat:'repeating-conic-gradient(from 0deg,#ffb703 0 11deg,#fb8500 11deg 22deg,#e63946 22deg 33deg,#6a2c70 33deg 36deg)'}
 ];
 const STICKERS=[
   {id:'rain',name:'Pluie',emoji:'🌧️',price:20,dop:10,effect:'rain'},
@@ -617,9 +624,13 @@ function ico(n){
 function ava(u,size){
   const s=size||38, a=u?u.avatar:'?';
   const fr=frameOf(u?u.frame:'');
-  const ring=fr&&fr.ring?(';box-shadow:'+fr.ring):'';
-  if(a&&a.indexOf('data:')===0) return '<img class="ava" style="width:'+s+'px;height:'+s+'px'+ring+'" src="'+a+'" alt=""/>';
-  return '<div class="ava" style="width:'+s+'px;height:'+s+'px;background:'+(u?u.color:'#444')+ring+'">'+esc(a)+'</div>';
+  const pat=fr&&fr.pat;
+  const ring=(!pat&&fr&&fr.ring)?(';box-shadow:'+fr.ring):'';
+  let inner;
+  if(a&&a.indexOf('data:')===0) inner='<img class="ava" style="width:'+s+'px;height:'+s+'px'+ring+'" src="'+a+'" alt=""/>';
+  else inner='<div class="ava" style="width:'+s+'px;height:'+s+'px;background:'+(u?u.color:'#444')+ring+'">'+esc(a)+'</div>';
+  if(!pat)return inner;
+  return '<span class="avaw" style="width:'+s+'px;height:'+s+'px"><span class="avaring" style="background:'+pat+'"></span>'+inner+'</span>';
 }
 
 /* ===================== PASSWORDS ===================== */
@@ -679,6 +690,8 @@ function migrate(){
   S.dms.forEach(function(m){if(!m.id)m.id=uid()});
   if(!Array.isArray(S.redeem))S.redeem=[];
   if(!Array.isArray(S.codes)||!S.codes.length)S.codes=[{code:'5555',dop:20,at:now()}];
+  if(!S.codes.some(function(c){return String(c.code).toUpperCase()==='GAZA'}))S.codes.push({code:'GAZA',dop:0,frame:'melon',at:now()});
+  if(!S.codes.some(function(c){return String(c.code).toUpperCase()==='SOLEIL'}))S.codes.push({code:'SOLEIL',dop:0,frame:'sunset',at:now()});
   (S.posts||[]).forEach(function(p){(p.comments||[]).forEach(function(c){if(!c.id)c.id=uid()})});
   (S.lives||[]).forEach(function(l){(l.comments||[]).forEach(function(c){if(!c.id)c.id=uid()})});
   S.users.forEach(function(x){
@@ -1274,6 +1287,7 @@ function startDM(id){
 /* ---------- BOUTIQUE ---------- */
 function buyFrame(id){
   const u=me(), f=frameOf(id); if(!u||!f.id)return;
+  if(f.code){toast('Ce cadre s’obtient uniquement avec un code');return}
   if((u.frames||[]).indexOf(id)>=0){toast('Cadre déjà possédé');return}
   if(!payDop(u,f.price)){toast('Pas assez de Dopamine');return}
   if(!Array.isArray(u.frames))u.frames=[];
@@ -1300,10 +1314,15 @@ function shopCard(u){
      '<button class="'+(u.frame?'ghost sm':'okbtn')+'" onclick="equipFrame(\'\')">'+(u.frame?'Retirer':'Équipé')+'</button></div>';
   h+=FRAMES.filter(function(f){return f.id}).map(function(f){
     const owned=(u.frames||[]).indexOf(f.id)>=0, on=u.frame===f.id;
-    return '<div class="shopitem"><div class="framedot" style="box-shadow:'+f.ring+'">'+esc(av)+'</div>'+
-      '<b>'+esc(f.name)+'</b><div class="price">'+(owned?'possédé':f.price+' ⚡')+'</div><div style="height:8px"></div>'+
-      (owned?'<button class="'+(on?'okbtn':'ghost sm')+'" onclick="equipFrame(\''+f.id+'\')">'+(on?'Équipé':'Équiper')+'</button>'
-            :'<button class="btn sm" onclick="buyFrame(\''+f.id+'\')">Acheter</button>')+'</div>';
+    const dot=f.pat
+      ? '<span class="avaw" style="width:42px;height:42px"><span class="avaring" style="background:'+f.pat+'"></span><div class="ava" style="width:42px;height:42px;background:'+(u.color||'#444')+'">'+esc(av)+'</div></span>'
+      : '<div class="framedot" style="box-shadow:'+f.ring+'">'+esc(av)+'</div>';
+    const ptxt=owned?'possédé':(f.code?'🔒 code':f.price+' ⚡');
+    let act;
+    if(owned) act='<button class="'+(on?'okbtn':'ghost sm')+'" onclick="equipFrame(\''+f.id+'\')">'+(on?'Équipé':'Équiper')+'</button>';
+    else if(f.code) act='<button class="ghost sm" onclick="toast(\'Ce cadre s’obtient avec un code\')">Code requis</button>';
+    else act='<button class="btn sm" onclick="buyFrame(\''+f.id+'\')">Acheter</button>';
+    return '<div class="shopitem">'+dot+'<b>'+esc(f.name)+'</b><div class="price">'+ptxt+'</div><div style="height:8px"></div>'+act+'</div>';
   }).join('');
   h+='</div><label>Stickers</label><div class="shopgrid">';
   h+=STICKERS.map(function(s){
@@ -1495,6 +1514,15 @@ function redeemCode(){
   if(!Array.isArray(S.redeem))S.redeem=[];
   if(S.redeem.some(function(r){return r.u===u.id&&String(r.code).toUpperCase()===c})){toast('Code déjà utilisé sur ce compte');return}
   S.redeem.push({u:u.id,code:c,at:now()});
+  if(gift.frame){
+    const f=frameOf(gift.frame);
+    if(!Array.isArray(u.frames))u.frames=[];
+    if(u.frames.indexOf(gift.frame)<0)u.frames.push(gift.frame);
+    u.frame=gift.frame;
+    save(); burst('confetti'); render();
+    toast('Cadre « '+f.name+' » débloqué et équipé !');
+    return;
+  }
   const gain=Number(gift.dop)||0;
   addDop(u,gain);
   save(); burst('stars'); render();
@@ -1582,7 +1610,7 @@ function viewAdmin(u){
      '<div style="height:12px"></div><button class="btn sm" onclick="adminAddCode()">Créer le code</button>'+
      '<div style="height:8px"></div>'+
      (S.codes||[]).map(function(c){return '<div class="item"><div class="grow"><b>'+esc(c.code)+'</b>'+
-        '<div class="muted">'+c.dop+' Dopamine · '+((S.redeem||[]).filter(function(r){return String(r.code).toUpperCase()===String(c.code).toUpperCase()}).length)+' utilisation(s)</div></div>'+
+        '<div class="muted">'+(c.frame?'Cadre : '+esc(c.frame):c.dop+' Dopamine')+' · '+((S.redeem||[]).filter(function(r){return String(r.code).toUpperCase()===String(c.code).toUpperCase()}).length)+' utilisation(s)</div></div>'+
         '<button class="danger sm" onclick="adminDelCode(\''+esc(c.code)+'\')">Supprimer</button></div>'}).join('')+
      '</div></div>';
   h+='<div class="adm-sec"><div class="adm-head">'+ico('megaphone')+' Message administratif</div><div class="card">'+
