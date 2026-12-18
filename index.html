@@ -261,6 +261,10 @@ font-size:13px;padding:8px 14px;border-radius:999px}
 .bub.you{align-self:flex-start;background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:5px}
 .btime{display:block;font-size:10px;opacity:.6;margin-top:3px}
 .dmbar{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;background:rgba(13,12,18,.94);backdrop-filter:blur(8px);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.delx{position:absolute;top:-7px;right:-4px;width:23px;height:23px;border-radius:50%;background:#2a2740;border:1px solid var(--line);
+color:#ff8b96;font-size:12px;line-height:1;display:grid;place-items:center;opacity:0;transform:scale(.6);transition:.18s ease;pointer-events:none;z-index:3}
+.sel>.delx,.sel .delx{opacity:1;transform:scale(1);pointer-events:auto}
+.bub,.cmtq,.room .c{position:relative}
 .dmrow{display:flex;gap:11px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .dmrow:last-child{border-bottom:none}
 .ndot{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:9px;background:var(--bad);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 0 2px var(--bg)}
@@ -634,6 +638,9 @@ function migrate(){
   if(!Array.isArray(S.notifs))S.notifs=[];
   if(!Array.isArray(S.pushSubs))S.pushSubs=[];
   if(!Array.isArray(S.dms))S.dms=[];
+  S.dms.forEach(function(m){if(!m.id)m.id=uid()});
+  (S.posts||[]).forEach(function(p){(p.comments||[]).forEach(function(c){if(!c.id)c.id=uid()})});
+  (S.lives||[]).forEach(function(l){(l.comments||[]).forEach(function(c){if(!c.id)c.id=uid()})});
   S.users.forEach(function(x){
     if(typeof x.dopamine!=='number')x.dopamine=0;
     if(!Array.isArray(x.frames))x.frames=[];
@@ -976,7 +983,7 @@ function addComment(id){
   if(!tx){toast('Commentaire vide');return false}
   if(l.status==='suspended'){toast('Commentaires fermés');return false}
   l.comments=l.comments||[];
-  l.comments.push({author:u.name,text:tx,at:now()});
+  l.comments.push({id:uid(),authorId:u.id,author:u.name,text:tx,at:now()});
   addNotif(l.host,'comment',u.name+' a commenté « '+l.title+' » : '+tx.slice(0,70),'live:'+l.id);
   save();
   const list=document.getElementById('cmtList');
@@ -1148,7 +1155,10 @@ function dmBubbles(u,o){
   const list=dmBetween(u.id,o.id);
   if(!list.length)return '<div class="empty" style="padding:22px 0">Aucun message. Dis bonjour 👋</div>';
   return list.map(function(m){
-    return '<div class="bub '+(m.from===u.id?'me':'you')+'">'+esc(m.text)+'<span class="btime">'+ago(m.at)+'</span></div>';
+    const mine=(m.from===u.id);
+    return '<div class="bub '+(mine?'me':'you')+'"'+(mine?' onclick="this.classList.toggle(\'sel\')"':'')+'>'+esc(m.text)+
+      '<span class="btime">'+ago(m.at)+'</span>'+
+      (mine?'<button class="delx" onclick="event.stopPropagation();delDM(\''+m.id+'\')" title="Supprimer">✕</button>':'')+'</div>';
   }).join('');
 }
 function viewMsgs(u){
@@ -1170,7 +1180,8 @@ function viewThread(u){
   if(!o){tab='msgs';return viewMsgs(u)}
   let h='<div class="dmhead"><button class="ghost sm" onclick="go(\'msgs\')">←</button>'+ava(o,38)+
     '<div class="grow"><div class="name">'+esc(o.name)+'</div><div class="muted">@'+esc(o.id)+'</div></div>'+
-    '<button class="ghost sm" onclick="openProfile(\''+esc(o.id)+'\')">Profil</button></div>';
+    '<button class="ghost sm" onclick="openProfile(\''+esc(o.id)+'\')">Profil</button>'+
+    '<button class="ghost sm" onclick="delThread()" title="Supprimer la conversation">✕</button></div>';
   h+='<div class="dmlist" id="dmlist" data-n="'+dmBetween(u.id,o.id).length+'">'+dmBubbles(u,o)+'</div>';
   h+='<div class="dmbar"><input id="dmInput" placeholder="Écrire à '+esc(o.name)+'…" onkeydown="if(event.key===\'Enter\'){event.preventDefault();sendDM()}"/><button class="btn sm" onclick="sendDM()">Envoyer</button></div>';
   return h;
@@ -1187,6 +1198,20 @@ function threadSoftSync(){
   if(nearBottom)dl.scrollTop=dl.scrollHeight;
   dmAll().forEach(function(m){if(m.from===threadId&&m.to===u.id&&!m.read)m.read=true});
   updateBell();
+}
+function delDM(id){
+  const u=me(); if(!u)return;
+  const i=dmAll().findIndex(function(m){return m.id===id&&m.from===u.id});
+  if(i<0)return;
+  S.dms.splice(i,1); save();
+  const dl=document.getElementById('dmlist'), o=user(threadId);
+  if(dl&&o){dl.innerHTML=dmBubbles(u,o);dl.dataset.n=String(dmBetween(u.id,o.id).length);dl.scrollTop=dl.scrollHeight}
+  updateBell(); toast('Message supprimé');
+}
+function delThread(){
+  const u=me(); if(!u||!threadId)return;
+  S.dms=dmAll().filter(function(m){return !((m.from===u.id&&m.to===threadId)||(m.from===threadId&&m.to===u.id))});
+  save(); toast('Conversation supprimée'); threadId=null; go('msgs');
 }
 function startDM(id){
   const u=me(); if(!u||!user(id))return;
@@ -1242,8 +1267,22 @@ function shopCard(u){
 
 /* ---------- STICKERS & ANIMATIONS ---------- */
 function cmtHtml(c){
-  if(c&&c.sticker){const s=stickerOf(c.sticker);return '<div class="c"><b>'+esc(c.author)+'</b><span class="cstk">'+(s?s.emoji:'🎁')+'</span></div>'}
-  return '<div class="c"><b>'+esc(c?c.author:'')+'</b><br>'+esc(c?c.text:'')+'</div>';
+  const u=me();
+  const mine=!!(c&&u&&((c.authorId&&c.authorId===u.id)||(c.author===u.name)));
+  const bx=mine?'<button class="delx" onclick="event.stopPropagation();delLiveCmt(\''+esc(c.id||'')+'\')" title="Supprimer">✕</button>':'';
+  const op=mine?' onclick="this.classList.toggle(\'sel\')"':'';
+  if(c&&c.sticker){const s=stickerOf(c.sticker);return '<div class="c"'+op+'><b>'+esc(c.author)+'</b><span class="cstk">'+(s?s.emoji:'🎁')+'</span>'+bx+'</div>'}
+  return '<div class="c"'+op+'><b>'+esc(c?c.author:'')+'</b><br>'+esc(c?c.text:'')+bx+'</div>';
+}
+function delLiveCmt(id){
+  const u=me(), l=S.lives.find(x=>x.id===roomId);
+  if(!u||!l)return;
+  const i=(l.comments||[]).findIndex(function(c){return c.id===id&&((c.authorId&&c.authorId===u.id)||c.author===u.name)});
+  if(i<0)return;
+  l.comments.splice(i,1); save();
+  const el=document.getElementById('cmtList');
+  if(el)el.innerHTML=l.comments.length?l.comments.map(cmtHtml).join(''):'<div class="c muted">Sois le premier à commenter…</div>';
+  toast('Commentaire supprimé');
 }
 function playLegend(from){
   const el=document.createElement('div');
@@ -1833,9 +1872,20 @@ function psRender(){
   el.innerHTML=cs.length?cs.map(function(c){
     const a=user(c.author)||{id:c.author,name:c.author,avatar:'?',color:'#444'};
     const body=c.sticker?('<span class="cstk">'+((stickerOf(c.sticker)||{}).emoji||'🎁')+'</span>'):('<div style="font-size:14px">'+esc(c.text)+'</div>');
-    return '<div class="cmtq">'+ava(a,32)+'<div class="grow"><div class="name" style="font-size:13px">'+esc(a.name)+
-      ' <span class="muted">· '+ago(c.at)+'</span></div>'+body+'</div></div>';
+    const meU=me(); const can=(meU&&(c.author===meU.id||meU.role==='admin'));
+    return '<div class="cmtq"'+(can?' onclick="this.classList.toggle(\'sel\')"':'')+'>'+ava(a,32)+'<div class="grow"><div class="name" style="font-size:13px">'+esc(a.name)+
+      ' <span class="muted">· '+ago(c.at)+'</span></div>'+body+'</div>'+
+      (can?'<button class="delx" onclick="event.stopPropagation();delComment(\''+c.id+'\')" title="Supprimer">✕</button>':'')+'</div>';
   }).join(''):'<div class="empty" style="padding:16px 0">Aucune réponse. Sois le premier.</div>';
+}
+function delComment(cid){
+  const u=me(), p=S.posts.find(x=>x.id===psId);
+  if(!u||!p)return;
+  const list=p.comments||[];
+  const i=list.findIndex(function(c){return c.id===cid});
+  if(i<0)return;
+  if(list[i].author!==u.id&&u.role!=='admin'){toast('Ce n’est pas ton message');return}
+  list.splice(i,1); save(); psRender(); toast('Réponse supprimée');
 }
 function replySticker(sid){
   const u=me(), p=S.posts.find(x=>x.id===psId), s=stickerOf(sid);
