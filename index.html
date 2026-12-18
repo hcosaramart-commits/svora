@@ -436,7 +436,8 @@ const STICKERS=[
   {id:'money',name:'Billets',emoji:'💸',price:40,dop:20,effect:'money'},
   {id:'alien',name:'Alien',emoji:'👽',price:35,dop:18,effect:'alien'},
   {id:'star',name:'Étoiles',emoji:'⭐',price:15,dop:8,effect:'stars'},
-  {id:'clown',name:'Clown',emoji:'🤡',price:12,dop:6,effect:'clown'}
+  {id:'clown',name:'Clown',emoji:'🤡',price:12,dop:6,effect:'clown'},
+  {id:'pear',name:'Poire légendaire',emoji:'🍐',price:100,dop:100,effect:'pear'}
 ];
 function frameOf(id){return FRAMES.find(f=>f.id===id)||FRAMES[0]}
 function stickerOf(id){return STICKERS.find(s=>s.id===id)||null}
@@ -1099,7 +1100,7 @@ function burst(effect){
     rain:{ch:'💧',n:40,up:false}, hearts:{ch:'💖',n:18,up:true}, fire:{ch:'🔥',n:30,up:true},
     snow:{ch:'❄️',n:40,up:false}, confetti:{ch:'🎉',n:32,up:false}, laugh:{ch:'😂',n:20,up:true},
     ghost:{ch:'👻',n:16,up:true}, poop:{ch:'💩',n:14,up:false}, money:{ch:'💸',n:24,up:true},
-    alien:{ch:'👽',n:16,up:true}, stars:{ch:'⭐',n:30,up:false}, clown:{ch:'🤡',n:14,up:true}
+    alien:{ch:'👽',n:16,up:true}, stars:{ch:'⭐',n:30,up:false}, clown:{ch:'🤡',n:14,up:true}, pear:{ch:'🍐',n:26,up:false}
   }[effect]||{ch:'✨',n:20,up:true};
   for(let i=0;i<conf.n;i++){
     const sp=document.createElement('span');
