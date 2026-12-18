@@ -1,58 +1,67 @@
-== java ==
-openjdk version "17.0.21.1" 2026-11-17
-OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
-OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
-== node ==
-v20.20.2
-== bubblewrap ==
-,-----.        ,--.  ,--.  ,--.
-|  |) /_,--.,--|  |-.|  |-.|  |,---.,--.   ,--,--.--.,--,--.,---.
-|  .-.  |  ||  | .-. | .-. |  | .-. |  |.'.|  |  .--' ,-.  | .-. |
-|  '--' '  ''  | `-' | `-' |  \   --|   .'.   |  |  \ '-'  | '-' '
-`------' `----' `---' `---'`--'`----'--'   '--`--'   `--`--|  |-'
-                                                           `--'    
-[7mversion[0m 1.28.1
-== sdk ==
-ANDROID_HOME=/usr/local/lib/android/sdk
-build-tools
-cmake
-cmdline-tools
-extras
-licenses
-ndk
-packages-list.txt
-platform-tools
-platforms
-== build ==
-,-----.        ,--.  ,--.  ,--.
-|  |) /_,--.,--|  |-.|  |-.|  |,---.,--.   ,--,--.--.,--,--.,---.
-|  .-.  |  ||  | .-. | .-. |  | .-. |  |.'.|  |  .--' ,-.  | .-. |
-|  '--' '  ''  | `-' | `-' |  \   --|   .'.   |  |  \ '-'  | '-' '
-`------' `----' `---' `---'`--'`----'--'   '--`--'   `--`--|  |-'
-                                                           `--'    
+== result ==
+total 3868
+drwxr-xr-x 2 runner runner    4096 Dec 18 14:20 .
+drwxr-xr-x 3 runner runner    4096 Dec 18 14:20 ..
+-rw-r--r-- 1 runner runner 3944641 Dec 18 14:20 app-debug.apk
+-rw-r--r-- 1 runner runner     381 Dec 18 14:20 output-metadata.json
+== tail ==
+> Task :app:processDebugResources
+> Task :app:desugarDebugFileDependencies
+> Task :app:compileDebugJavaWithJavac
+> Task :app:dexBuilderDebug
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :capacitor-android:processDebugJavaRes NO-SOURCE
+> Task :capacitor-cordova-android-plugins:processDebugJavaRes NO-SOURCE
+> Task :app:mergeDebugJniLibFolders
+> Task :capacitor-android:mergeDebugJniLibFolders
+> Task :app:checkDebugDuplicateClasses
+> Task :capacitor-android:mergeDebugNativeLibs NO-SOURCE
+> Task :app:mergeDebugJavaResource
+> Task :app:mergeDebugGlobalSynthetics
+> Task :capacitor-android:copyDebugJniLibsProjectOnly
+> Task :capacitor-cordova-android-plugins:mergeDebugJniLibFolders
+> Task :capacitor-cordova-android-plugins:mergeDebugNativeLibs NO-SOURCE
+> Task :capacitor-cordova-android-plugins:copyDebugJniLibsProjectOnly
+> Task :app:mergeLibDexDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :capacitor-android:stripDebugDebugSymbols NO-SOURCE
+> Task :capacitor-android:copyDebugJniLibsProjectAndLocalJars
+> Task :app:mergeExtDexDebug
+> Task :capacitor-android:extractDebugAnnotations
+> Task :capacitor-android:extractDeepLinksForAarDebug
+> Task :capacitor-android:mergeDebugGeneratedProguardFiles
+> Task :capacitor-android:mergeDebugConsumerProguardFiles
+> Task :capacitor-android:prepareDebugArtProfile
+> Task :capacitor-android:prepareLintJarForPublish
+> Task :capacitor-android:mergeDebugJavaResource
+> Task :capacitor-cordova-android-plugins:stripDebugDebugSymbols NO-SOURCE
+> Task :capacitor-android:syncDebugLibJars
+> Task :capacitor-android:bundleDebugAar
+> Task :capacitor-android:assembleDebug
+> Task :capacitor-cordova-android-plugins:copyDebugJniLibsProjectAndLocalJars
+> Task :capacitor-cordova-android-plugins:extractDebugAnnotations
+> Task :capacitor-cordova-android-plugins:extractDeepLinksForAarDebug
+> Task :capacitor-cordova-android-plugins:mergeDebugGeneratedProguardFiles
+> Task :capacitor-cordova-android-plugins:mergeDebugConsumerProguardFiles
+> Task :capacitor-cordova-android-plugins:prepareDebugArtProfile
+> Task :capacitor-cordova-android-plugins:prepareLintJarForPublish
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+> Task :capacitor-cordova-android-plugins:mergeDebugJavaResource
+> Task :capacitor-cordova-android-plugins:syncDebugLibJars
+> Task :capacitor-cordova-android-plugins:bundleDebugAar
+> Task :capacitor-cordova-android-plugins:assembleDebug
 
-
-[7mcli[0m [31mERROR The provided androidSdk isn't correct.[0m
-
-
-BUILD_EXIT=1
-== files ==
-total 300
-drwxr-xr-x 4 runner runner  4096 Dec 18 14:16 .
-drwxr-xr-x 3 runner runner  4096 Dec 18 14:15 ..
-drwxr-xr-x 7 runner runner  4096 Dec 18 14:15 .git
-drwxr-xr-x 3 runner runner  4096 Dec 18 14:15 .github
--rw-r--r-- 1 runner runner     1 Dec 18 14:15 .nojekyll
--rw-r--r-- 1 runner runner    44 Dec 18 14:15 README.md
--rw-r--r-- 1 runner runner  2666 Dec 18 14:16 android.keystore
--rw-r--r-- 1 runner runner  1248 Dec 18 14:16 build.log
--rw-r--r-- 1 runner runner 14261 Dec 18 14:15 icon-180.png
--rw-r--r-- 1 runner runner 15930 Dec 18 14:15 icon-192.png
--rw-r--r-- 1 runner runner 65882 Dec 18 14:15 icon-512.png
--rw-r--r-- 1 runner runner 93102 Dec 18 14:15 index.html
--rw-r--r-- 1 runner runner 65882 Dec 18 14:15 logo.png
--rw-r--r-- 1 runner runner   622 Dec 18 14:15 manifest.webmanifest
--rw-r--r-- 1 runner runner  1314 Dec 18 14:15 twa-manifest.json
-== apks ==
-ls: cannot access '*.apk': No such file or directory
-ls: cannot access '*.aab': No such file or directory
+BUILD SUCCESSFUL in 58s
+82 actionable tasks: 82 executed
+total 3868
+drwxr-xr-x 2 runner runner    4096 Dec 18 14:20 .
+drwxr-xr-x 3 runner runner    4096 Dec 18 14:20 ..
+-rw-r--r-- 1 runner runner 3944641 Dec 18 14:20 app-debug.apk
+-rw-r--r-- 1 runner runner     381 Dec 18 14:20 output-metadata.json
