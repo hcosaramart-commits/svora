@@ -555,6 +555,20 @@ function addDop(u,n){if(!u||!n)return;if(u.role==='admin')return;u.dopamine=Math
 function canPay(u,n){if(!u)return false;if(u.role==='admin')return true;return (Number(u.dopamine)||0)>=Number(n)}
 function payDop(u,n){if(!canPay(u,n))return false;if(u.role!=='admin')u.dopamine=Math.round((Number(u.dopamine)||0)-Number(n));return true}
 function now(){return Date.now()}
+/* ---------- QUÊTES ---------- */
+const QUEST={name:'Quête de Noël',dop:10,start:Date.UTC(2026,11,16,23,0,0),end:Date.UTC(2026,11,25,22,59,59)};
+function questOpen(){const t=now();return t>=QUEST.start&&t<=QUEST.end}
+function questDone(u){return !!(u&&u.quest==='noel')}
+function questGrant(uid,silent){
+  const u=(typeof uid==='string')?user(uid):uid;
+  if(!u||u.role==='admin')return false;
+  if(questDone(u))return false;
+  const born=Number(u.createdAt)||now();
+  if(born<QUEST.start||born>QUEST.end)return false;
+  addDop(u,QUEST.dop); u.quest='noel'; save();
+  if(!silent)setTimeout(function(){burst('snow');toast('Quête de Noël : +'+QUEST.dop+' Dopamine ⚡')},350);
+  return true;
+}
 
 function seed(){
   const t=now();
@@ -756,6 +770,7 @@ function doLogin(){
   if(!u||!ok){reset();toast('Identifiant ou mot de passe incorrect');return}
   if(u.banned){reset();toast('Ce compte est banni par l’administration');return}
   S.session=u.id; save(); tab='feed'; profileId=null; render(); toast('Connecté : '+u.name);
+  questGrant(u.id,true);
   setTimeout(reset,400);
 }
 function doRegister(){
@@ -766,6 +781,7 @@ function doRegister(){
   const palette=['#7c4dff','#ff2d78','#28c76f','#ffb020','#22b8cf','#e8590c'];
   S.users.push({id:id,name:id,role:'user',passHash:hashPass(pass),avatar:'🙂',
     color:palette[S.users.length%palette.length],bio:'Nouveau sur SV.',banned:false,follows:[],createdAt:now()});
+  questGrant(id);
   save(); S.session=id; tab='feed'; render(); toast('Compte créé, bienvenue '+id);
 }
 function doLogout(){camStop();S.session=null;save();render();toast('Déconnecté')}
@@ -1164,7 +1180,17 @@ function flipCam(){
 /* ---------- EVENTS ---------- */
 function viewEvents(u){
   const ev=S.events.filter(e=>e.active);
-  let h='<div class="sec-title" style="margin-top:0">Événements en cours</div>';
+  const qd=questDone(u), qo=questOpen();
+  let h='<div class="sec-title" style="margin-top:0">Quêtes</div>';
+  h+='<div class="card" style="border-color:'+(qd?'rgba(47,211,107,.45)':'rgba(255,209,102,.45)')+'">'+
+     '<div class="between"><b>🎄 '+QUEST.name+'</b><span class="badge '+(qd?'ok':'dopbadge')+'">+' +QUEST.dop+' ⚡</span></div>'+
+     '<div class="muted" style="margin-top:6px">Inscris-toi entre le 17 et le 25 décembre et reçois '+QUEST.dop+' Dopamine offertes.</div>'+
+     '<div style="margin-top:10px">'+
+     (qd?'<span class="badge ok">Quête accomplie ✓</span>'
+        :(qo?'<span class="badge warn">En cours · termine le '+day(QUEST.end)+'</span>'
+             :'<span class="badge">Terminée</span>'))+
+     '</div></div>';
+  h+='<div class="sec-title">Événements en cours</div>';
   if(!ev.length) h+='<div class="card empty">Aucun événement pour le moment.</div>';
   h+=ev.map(e=>'<div class="card"><div class="between"><b>'+esc(e.title)+'</b>'+
     '<span class="badge '+(e.kind==='ranking'?'acc':'warn')+'">'+(e.kind==='ranking'?'classement':'événement')+'</span></div>'+
