@@ -319,6 +319,7 @@ padding:14px 14px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;anima
  <div class="sheet-in">
   <div class="sheet-bar"></div>
   <div class="between"><b>Notifications</b><div class="row"><button class="ghost sm" onclick="markAllRead()">Tout lire</button><button class="ghost sm" onclick="closeNotifs()">Fermer</button></div></div>
+  <div id="pushRow" style="margin:8px 0 2px"></div>
   <div id="notifList"></div>
  </div>
 </div>
@@ -514,6 +515,7 @@ function hashPass(p){return sha256hex('sv1|'+p)}
 function migrate(){
   let changed=false;
   if(!Array.isArray(S.notifs))S.notifs=[];
+  if(!Array.isArray(S.pushSubs))S.pushSubs=[];
   if(!S.livePresence||typeof S.livePresence!=='object')S.livePresence={};
   if(typeof S.schema!=='number'||S.schema<VERSION){
     const bots=['Lina','Marco','Neya'];
@@ -1283,6 +1285,7 @@ function openNotifs(){
       '<div class="nico">'+notifIco(n.type)+'</div>'+
       '<div style="flex:1"><div>'+esc(n.text)+'</div><div class="muted" style="margin-top:2px">'+ago(n.at)+'</div></div></div>';
   }).join('') : '<div class="nempty">Aucune notification pour l’instant.<br>Abonnements, commentaires et lives apparaîtront ici.</div>';
+  pushRow();
   document.getElementById('notifSheet').classList.remove('hidden');
 }
 function closeNotifs(){const el=document.getElementById('notifSheet');if(el)el.classList.add('hidden')}
@@ -1300,6 +1303,49 @@ function openNotif(id){
   if(kind==='post'&&S.posts.some(p=>p.id===ref)){go('feed');setTimeout(function(){openPost(ref)},80);return}
   if(kind==='profile'&&user(ref)){openProfile(ref);return}
   render();
+}
+
+/* ---------- NOTIFICATIONS PUSH DU TÉLÉPHONE ---------- */
+function b64ToUint8(b){
+  const pad='='.repeat((4-b.length%4)%4);
+  const s=(b+pad).replace(/-/g,'+').replace(/_/g,'/');
+  const raw=atob(s); const out=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+  return out;
+}
+function pushSupported(){return ('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window)}
+function pushState(){
+  const u=me(); if(!u)return 'none';
+  if(!pushSupported())return 'unsupported';
+  if((S.pushSubs||[]).some(x=>x.user===u.id))return 'on';
+  return 'off';
+}
+function pushRow(){
+  const el=document.getElementById('pushRow'); if(!el)return;
+  const st=pushState();
+  let txt='';
+  if(st==='on')txt='Notifications du téléphone : activées';
+  else if(st==='unsupported')txt='Sur iPhone, ajoute d’abord SV à l’écran d’accueil';
+  else txt='Activer les notifications du téléphone';
+  el.innerHTML='<button class="ghost sm" style="width:100%" onclick="enablePush()">'+esc(txt)+'</button>';
+}
+async function enablePush(){
+  const u=me(); if(!u)return;
+  if(!pushSupported()){toast('Sur iPhone : ajoute SV à l’écran d’accueil, puis rouvre l’app');return}
+  if(pushState()==='on'){toast('Notifications déjà activées');return}
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){toast('Notifications refusées dans les réglages');return}
+  const pk=S.pushKeys&&S.pushKeys.publicKey;
+  if(!pk){toast('Le service se prépare, réessaie dans quelques minutes');return}
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToUint8(pk)});
+    const j=sub.toJSON();
+    if(!Array.isArray(S.pushSubs))S.pushSubs=[];
+    S.pushSubs=S.pushSubs.filter(x=>x.endpoint!==j.endpoint);
+    S.pushSubs.push({user:u.id,endpoint:j.endpoint,keys:j.keys,at:now()});
+    save(); pushRow(); toast('Notifications activées sur ce téléphone');
+  }catch(e){toast('Activation impossible : '+(e&&e.message?e.message:'erreur'))}
 }
 
 /* ---------- POSTS : likes, réponses, partage ---------- */
