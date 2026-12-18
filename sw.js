@@ -31,3 +31,25 @@ self.addEventListener('fetch',function(e){
     });
   }));
 });
+
+self.addEventListener('push',function(e){
+  var d={};
+  try{d=e.data?e.data.json():{}}catch(err){d={}}
+  var title=d.title||'SV';
+  var body=d.body||'Nouvelle activite sur SV';
+  e.waitUntil(self.registration.showNotification(title,{
+    body:body,
+    icon:'./icon-192.png',
+    badge:'./icon-192.png',
+    data:{url:d.url||'./'},
+    vibrate:[80,40,80]
+  }));
+});
+self.addEventListener('notificationclick',function(e){
+  e.notification.close();
+  var url=(e.notification.data&&e.notification.data.url)||'./';
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(list){
+    for(var i=0;i<list.length;i++){var c=list[i];if('focus' in c){try{c.navigate(url)}catch(err){}return c.focus()}}
+    if(self.clients.openWindow)return self.clients.openWindow(url);
+  }));
+});
