@@ -89,41 +89,41 @@ letter-spacing:.08em;color:var(--muted)}
 
 body.live-mode .topbar,body.live-mode .tabs{display:none}
 body.live-mode .wrap{max-width:none;padding:0}
-.live{position:fixed;inset:0;z-index:60;background:#0b0b11;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
-.live .bg{position:absolute;inset:0;background:#0b0b11}
-.live .bg video{width:100%;height:100%;object-fit:cover;display:block}
-.live .placeholder{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:8px;text-align:center}
-.live .placeholder b{font-size:20px}
-.live .top{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:flex-start;
+.room{position:fixed;inset:0;z-index:60;background:#0b0b11;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.room .bg{position:absolute;inset:0;background:#0b0b11}
+.room .bg video{width:100%;height:100%;object-fit:cover;display:block}
+.room .placeholder{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:8px;text-align:center}
+.room .placeholder b{font-size:20px}
+.room .top{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:flex-start;
 padding:calc(10px + env(safe-area-inset-top)) 12px 34px;background:linear-gradient(rgba(0,0,0,.55),transparent);z-index:3}
-.live .close{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;width:44px;height:44px;border-radius:50%;
+.room .close{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;width:44px;height:44px;border-radius:50%;
 background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:18px;display:grid;place-items:center;z-index:5}
-.live .top{padding-left:64px}
-.live .host{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);
+.room .top{padding-left:64px}
+.room .host{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);
 padding:4px 10px 4px 4px;border-radius:999px;backdrop-filter:blur(8px);max-width:62%}
-.live .hname{font-size:13px;font-weight:700;line-height:1.1}
-.live .hsub{font-size:11px;color:#d6d3e6;line-height:1.1}
-.live .follow{background:var(--acc);color:#fff;font-size:12px;font-weight:700;
+.room .hname{font-size:13px;font-weight:700;line-height:1.1}
+.room .hsub{font-size:11px;color:#d6d3e6;line-height:1.1}
+.room .follow{background:var(--acc);color:#fff;font-size:12px;font-weight:700;
 padding:6px 10px;border-radius:999px;white-space:nowrap}
-.live .follow.on{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25)}
-.live .meta{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.live .vcount{background:rgba(0,0,0,.5);color:#fff;font-size:12px;padding:5px 9px;border-radius:999px}
-.live .bottom{position:relative;padding:0 12px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;
+.room .follow.on{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25)}
+.room .meta{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.room .vcount{background:rgba(0,0,0,.5);color:#fff;font-size:12px;padding:5px 9px;border-radius:999px}
+.room .bottom{position:relative;padding:0 12px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;
 background:linear-gradient(transparent,rgba(0,0,0,.78) 55%);max-height:66vh;overflow-y:auto;z-index:3}
-.live .ltitle{font-weight:700;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
-.live .cmts{max-height:34vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-top:6px}
-.live .c{background:rgba(0,0,0,.5);border-radius:14px;padding:6px 11px;font-size:13px;max-width:88%;align-self:flex-start;backdrop-filter:blur(4px)}
-.live .c b{color:#c3aaff;font-size:12px}
-.live .bar{display:flex;gap:8px;align-items:center}
-.live .inp{flex:1;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:999px;
+.room .ltitle{font-weight:700;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.room .cmts{max-height:34vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-top:6px}
+.room .c{background:rgba(0,0,0,.5);border-radius:14px;padding:6px 11px;font-size:13px;max-width:88%;align-self:flex-start;backdrop-filter:blur(4px)}
+.room .c b{color:#c3aaff;font-size:12px}
+.room .bar{display:flex;gap:8px;align-items:center}
+.room .inp{flex:1;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:999px;
 padding:11px 15px;color:#fff;backdrop-filter:blur(8px)}
-.live .inp::placeholder{color:rgba(255,255,255,.75)}
-.live .ico{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);
+.room .inp::placeholder{color:rgba(255,255,255,.75)}
+.room .ico{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);
 color:#fff;display:grid;place-items:center;font-size:17px;backdrop-filter:blur(8px);flex:0 0 auto}
-.live .ico.end{background:rgba(255,71,87,.85);border-color:rgba(255,71,87,.9)}
-.live .tools{display:flex;gap:8px;justify-content:flex-end}
-.live .hearts{position:absolute;right:16px;bottom:96px;width:60px;height:220px;pointer-events:none}
-.live .heart{position:absolute;bottom:0;right:8px;font-size:22px;animation:floatup 1.7s ease-out forwards}
+.room .ico.end{background:rgba(255,71,87,.85);border-color:rgba(255,71,87,.9)}
+.room .tools{display:flex;gap:8px;justify-content:flex-end}
+.room .hearts{position:absolute;right:16px;bottom:96px;width:60px;height:220px;pointer-events:none}
+.room .heart{position:absolute;bottom:0;right:8px;font-size:22px;animation:floatup 1.7s ease-out forwards}
 @keyframes floatup{0%{opacity:0;transform:translateY(0) scale(.5)}
 15%{opacity:1}
 100%{opacity:0;transform:translateY(-190px) translateX(var(--dx,0px)) scale(1.25)}}
@@ -409,7 +409,7 @@ function renderView(){
   else if(tab==='admin') v.innerHTML=(u.role==='admin')?viewAdmin(u):viewFeed(u);
   if(tab!=='room'){
     document.body.classList.remove('live-mode');
-    const old=document.querySelector('.live'); if(old&&old.parentNode)old.parentNode.removeChild(old);
+    const old=document.querySelector('.room'); if(old&&old.parentNode)old.parentNode.removeChild(old);
   }
   if(tab==='room'){document.body.classList.add('live-mode');setTimeout(attachCam,0)}
   else{document.body.classList.remove('live-mode')}
@@ -553,7 +553,7 @@ function viewRoom(u){
   const host=user(l.host)||{id:l.host,name:l.host,avatar:'?',color:'#444',follows:[]};
   const isHost=l.host===u.id;
   const suspended=l.status==='suspended';
-  let h='<div class="live"><div class="bg" id="camBox">'+
+  let h='<div class="room"><div class="bg" id="camBox">'+
     (isHost?'<div class="placeholder"><b>Caméra inactive</b><span class="muted">Appuie sur 🎥 en bas</span></div>'
            :'<div class="placeholder">'+ava(host,86)+'<b>'+esc(host.name)+'</b><span class="muted">en direct</span></div>')+
     '</div>';
