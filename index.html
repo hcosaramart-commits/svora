@@ -1188,7 +1188,15 @@ function callCam(){
 async function callPoll(){
   let u=null; try{u=me()}catch(e){return}
   if(!u||document.hidden)return;
-  if(CALL_INC)return;
+  if(CALL_INC){
+    const rr=await sbCallGet(CALL_INC.rowId);
+    if(!rr||!rr.doc||rr.doc.status!=='ringing'){
+      CALL_INC=null;
+      const el=document.getElementById('incUI'); if(el)el.classList.add('hidden');
+      callRing(false);
+    }
+    return;
+  }
   const rows=await sbCallList();
   if(!rows.length)return;
   if(CALL){
