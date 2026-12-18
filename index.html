@@ -142,10 +142,52 @@ padding:11px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.2
 .banner{background:rgba(124,77,255,.12);border:1px solid rgba(124,77,255,.35);border-radius:14px;padding:11px 13px;margin-bottom:10px;font-size:14px}
 .banner b{color:#c3aaff}
 .empty{text-align:center;padding:26px 10px;color:var(--muted)}
+/* ===== APPELS AUDIO / VIDÉO ===== */
+#callUI{position:fixed;inset:0;z-index:80;background:#08080c}
+#callUI.hidden{display:none!important}
+#callRemote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#callLocal{position:absolute;right:12px;top:calc(14px + env(safe-area-inset-top));width:104px;height:150px;object-fit:cover;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:#111;z-index:2;transform:scaleX(-1)}
+#callUI.hidden #callLocal{display:none}
+#callUI .callTop{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;right:132px;z-index:3}
+#callUI .callTop #callPeer{font-weight:700;font-size:16px;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+#callUI .callTop #callStatus{font-size:13px;color:#cfcbe4;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+#callUI .callBtns{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:14px;z-index:3}
+#callUI .callBtns button{width:58px;height:58px;border-radius:50%;font-size:22px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.22);display:grid;place-items:center}
+#callUI .callBtns button.off{background:rgba(255,255,255,.06);color:#9a97ad}
+#callUI .callBtns button.hang{background:#ff4757;border-color:#ff4757}
+#incUI{position:fixed;inset:0;z-index:85;background:rgba(8,8,12,.95);display:grid;place-items:center;padding:20px}
+#incUI.hidden{display:none!important}
+#incUI .incBox{text-align:center;max-width:340px}
+#incUI .incAva{width:96px;height:96px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:44px;background:#7c4dff}
+#incUI .incName{font-size:20px;font-weight:700;margin-bottom:6px}
+body.call-mode .topbar,body.call-mode .tabs{display:none}
+
 </style>
 </head>
 <body>
 <div id="toast"></div>
+<div id="callUI" class="hidden">
+  <video id="callRemote" playsinline autoplay></video>
+  <video id="callLocal" playsinline autoplay muted></video>
+  <div class="callTop"><div id="callPeer">Appel</div><div id="callStatus">…</div></div>
+  <div class="callBtns">
+    <button id="btnMute" onclick="callMute()">🎤</button>
+    <button id="btnCam" onclick="callCam()">📷</button>
+    <button class="hang" id="btnHang" onclick="hangUp()">✕</button>
+  </div>
+</div>
+<div id="incUI" class="hidden">
+  <div class="incBox">
+    <div class="incAva" id="incAva">📞</div>
+    <div class="incName" id="incName">Membre</div>
+    <div class="muted">Appel vidéo entrant</div>
+    <div class="row" style="margin-top:18px;justify-content:center">
+      <button class="danger" style="padding:12px 18px" onclick="declineCall()">Refuser</button>
+      <button class="btn" style="padding:12px 18px;background:#28c76f" onclick="acceptCall()">Accepter</button>
+    </div>
+  </div>
+</div>
+
 
 <section id="authScreen">
   <div class="auth-card">
@@ -741,7 +783,7 @@ function viewProfile(u,id){
        '<label>Confirmation</label><input id="pwNew2" type="password"/>'+
        '<div style="height:12px"></div><button class="btn sm" onclick="changePass()">Mettre à jour</button></div>';
   }else{
-    h+='<button class="ghost sm" onclick="go(\'events\')" style="margin-bottom:12px">← Classement</button>';
+    h+='<div class="row" style="margin-bottom:12px"><button class="ghost sm" onclick="go(\'events\')">← Classement</button><button class="btn sm" onclick="startCall(\''+esc(target.id)+'\')">📞 Appeler</button></div>';
   }
 
   h+='<div class="sec-title">'+(mine?'Mes publications':'Ses publications')+'</div>';
@@ -954,6 +996,218 @@ try{
     '<p style="color:#9a97ad;font-size:12px">Détail : '+err.message+'</p></div>';
 }
 })();
+
+/* ===================== APPELS AUDIO / VIDÉO ===================== */
+const CALL_ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+let CALL=null, CALL_INC=null, CALL_SEEN={}, CALL_RING_T=null;
+
+async function sbCallSave(id,doc){
+  const st=new Date().toISOString();
+  try{
+    const up=await fetch(SB_URL+'/rest/v1/sv_state?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:Object.assign({},SB_H,{'Content-Type':'application/json','Prefer':'return=representation'}),body:JSON.stringify({doc:doc,updated_at:st})});
+    if(up.ok){const a=await up.json();if(Array.isArray(a)&&a.length)return true}
+    const ins=await fetch(SB_URL+'/rest/v1/sv_state',{method:'POST',headers:Object.assign({},SB_H,{'Content-Type':'application/json','Prefer':'return=minimal'}),body:JSON.stringify({id:id,doc:doc,updated_at:st})});
+    return ins.ok;
+  }catch(e){return false}
+}
+async function sbCallGet(id){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/sv_state?select=id,doc&id=eq.'+encodeURIComponent(id),{headers:SB_H,cache:'no-store'});
+    if(!r.ok)return null; const a=await r.json(); return (a&&a[0])?a[0]:null;
+  }catch(e){return null}
+}
+async function sbCallList(){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/sv_state?select=id,doc&id=like.call_*&order=updated_at.desc&limit=12',{headers:SB_H,cache:'no-store'});
+    if(!r.ok)return []; const a=await r.json(); return Array.isArray(a)?a:[];
+  }catch(e){return []}
+}
+function callMedia(video){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return Promise.reject(new Error('media indisponible'));
+  return navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:'user'}:false}).catch(function(){
+    return navigator.mediaDevices.getUserMedia({audio:true,video:false});
+  });
+}
+function callIce(pc){
+  return new Promise(function(res){
+    if(pc.iceGatheringState==='complete'){setTimeout(res,0);return}
+    const t=setTimeout(res,4500);
+    pc.addEventListener('icegatheringstatechange',function(){
+      if(pc.iceGatheringState==='complete'){clearTimeout(t);res()}
+    });
+  });
+}
+function callUI(show){
+  const el=document.getElementById('callUI'); if(!el)return;
+  el.classList.toggle('hidden',!show);
+  document.body.classList.toggle('call-mode',!!show);
+}
+function callPaintRemote(st){
+  const v=document.getElementById('callRemote'); if(!v)return;
+  v.srcObject=st; try{v.play()}catch(e){}
+}
+function callPaintLocal(st){
+  const v=document.getElementById('callLocal'); if(!v)return;
+  v.muted=true; v.srcObject=st; try{v.play()}catch(e){}
+}
+function callSetStatus(t){const e=document.getElementById('callStatus');if(e)e.textContent=t}
+function callSetPeer(p){const e=document.getElementById('callPeer');if(e)e.textContent=p?p.name:'Appel'}
+function callRing(on){
+  if(on){
+    if(navigator.vibrate){try{navigator.vibrate([400,300,400,300,400])}catch(e){}}
+    if(CALL_RING_T)clearInterval(CALL_RING_T);
+    CALL_RING_T=setInterval(function(){if(navigator.vibrate){try{navigator.vibrate([400,600])}catch(e){}}},3200);
+  }else{
+    if(CALL_RING_T){clearInterval(CALL_RING_T);CALL_RING_T=null}
+    if(navigator.vibrate){try{navigator.vibrate(0)}catch(e){}}
+  }
+}
+async function startCall(id){
+  const u=me(), peer=user(id);
+  if(!u||!peer||peer.id===u.id)return;
+  if(CALL){toast('Un appel est déjà en cours');return}
+  let stream;
+  try{toast('Ouverture de la caméra…');stream=await callMedia(true)}
+  catch(e){toast('Caméra et micro refusés');return}
+  const pc=new RTCPeerConnection(CALL_ICE);
+  stream.getTracks().forEach(function(t){pc.addTrack(t,stream)});
+  const remote=new MediaStream();
+  pc.ontrack=function(ev){
+    if(ev.streams&&ev.streams[0]){callPaintRemote(ev.streams[0])}
+    else{remote.addTrack(ev.track);callPaintRemote(remote)}
+  };
+  pc.onconnectionstatechange=function(){if(pc.connectionState==='failed'){callEnd('Appel échoué')}};
+  const offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await callIce(pc);
+  const rowId='call_'+uid()+uid();
+  const doc={from:u.id,to:peer.id,fromName:u.name,toName:peer.name,offer:pc.localDescription.sdp,answer:null,status:'ringing',ts:Date.now()};
+  CALL={pc:pc,stream:stream,remote:remote,rowId:rowId,peer:peer,role:'caller',doc:doc,answered:false};
+  callSetPeer(peer);callSetStatus('Appel en cours…');callPaintLocal(stream);callUI(true);
+  const ok=await sbCallSave(rowId,doc);
+  if(!ok){callEnd('Connexion à la base impossible');return}
+  callWaitAnswer(rowId);
+}
+function callWaitAnswer(rowId){
+  const t0=Date.now();
+  const iv=setInterval(async function(){
+    if(!CALL||CALL.rowId!==rowId){clearInterval(iv);return}
+    if(Date.now()-t0>60000){clearInterval(iv);callEnd('Pas de réponse');return}
+    const r=await sbCallGet(rowId); if(!r||!r.doc)return;
+    const d=r.doc;
+    if(d.status==='declined'){clearInterval(iv);callEnd('Appel refusé');return}
+    if(d.status==='ended'){clearInterval(iv);callEnd('Appel terminé');return}
+    if(d.status==='accepted'&&d.answer&&!CALL.answered){
+      CALL.answered=true;
+      try{await CALL.pc.setRemoteDescription({type:'answer',sdp:d.answer});callSetStatus('En communication')}
+      catch(e){clearInterval(iv);callEnd('Appel échoué')}
+    }
+  },1500);
+}
+function callIncomingShow(rowId,doc){
+  CALL_INC={rowId:rowId,doc:doc};
+  const el=document.getElementById('incUI'); if(!el)return;
+  const nm=document.getElementById('incName'); if(nm)nm.textContent=doc.fromName||'Membre';
+  const uu=user(doc.from), a=document.getElementById('incAva');
+  if(a){a.textContent=(uu&&uu.avatar&&String(uu.avatar).indexOf('data:')!==0)?uu.avatar:'📞'; if(uu)a.style.background=uu.color||'#7c4dff'}
+  el.classList.remove('hidden');
+  callRing(true);
+}
+async function declineCall(){
+  const inc=CALL_INC; CALL_INC=null;
+  const el=document.getElementById('incUI'); if(el)el.classList.add('hidden');
+  callRing(false);
+  if(inc){await sbCallSave(inc.rowId,Object.assign({},inc.doc,{status:'declined'}))}
+}
+async function acceptCall(){
+  const inc=CALL_INC; if(!inc)return;
+  CALL_INC=null;
+  const el=document.getElementById('incUI'); if(el)el.classList.add('hidden');
+  callRing(false);
+  const doc=inc.doc;
+  let stream;
+  try{stream=await callMedia(true)}catch(e){
+    try{stream=await callMedia(false)}catch(e2){toast('Micro refusé');await sbCallSave(inc.rowId,Object.assign({},doc,{status:'declined'}));return}
+  }
+  const pc=new RTCPeerConnection(CALL_ICE);
+  stream.getTracks().forEach(function(t){pc.addTrack(t,stream)});
+  const remote=new MediaStream();
+  pc.ontrack=function(ev){
+    if(ev.streams&&ev.streams[0]){callPaintRemote(ev.streams[0])}
+    else{remote.addTrack(ev.track);callPaintRemote(remote)}
+  };
+  CALL={pc:pc,stream:stream,remote:remote,rowId:inc.rowId,peer:user(doc.from),role:'callee',doc:doc,answered:true};
+  callSetPeer(user(doc.from));callSetStatus('Connexion…');callPaintLocal(stream);callUI(true);
+  try{
+    await pc.setRemoteDescription({type:'offer',sdp:doc.offer});
+    const ans=await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    await callIce(pc);
+    const nd=Object.assign({},doc,{status:'accepted',answer:pc.localDescription.sdp});
+    CALL.doc=nd;
+    await sbCallSave(inc.rowId,nd);
+    callSetStatus('En communication');
+    callWatchRemote(inc.rowId);
+  }catch(e){callEnd('Appel échoué')}
+}
+function callWatchRemote(rowId){
+  const iv=setInterval(async function(){
+    if(!CALL||CALL.rowId!==rowId){clearInterval(iv);return}
+    const r=await sbCallGet(rowId); if(!r||!r.doc)return;
+    if(r.doc.status==='ended'){clearInterval(iv);callEnd('Appel terminé')}
+  },2000);
+}
+async function callEnd(msg){
+  const c=CALL; CALL=null;
+  if(c){
+    try{c.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+    try{c.remote.getTracks().forEach(function(t){t.stop()})}catch(e){}
+    try{c.pc.close()}catch(e){}
+    try{await sbCallSave(c.rowId,Object.assign({},c.doc,{status:'ended'}))}catch(e){}
+  }
+  const v1=document.getElementById('callRemote'),v2=document.getElementById('callLocal');
+  if(v1)v1.srcObject=null; if(v2)v2.srcObject=null;
+  callUI(false);
+  if(msg)toast(msg);
+}
+function hangUp(){callEnd('Appel terminé')}
+function callMute(){
+  const c=CALL; if(!c)return;
+  const a=c.stream.getAudioTracks()[0]; if(!a){toast('Pas de micro');return}
+  a.enabled=!a.enabled;
+  const b=document.getElementById('btnMute'); if(b)b.classList.toggle('off',!a.enabled);
+  toast(a.enabled?'Micro activé':'Micro coupé');
+}
+function callCam(){
+  const c=CALL; if(!c)return;
+  const v=c.stream.getVideoTracks()[0]; if(!v){toast('Pas de caméra');return}
+  v.enabled=!v.enabled;
+  const b=document.getElementById('btnCam'); if(b)b.classList.toggle('off',!v.enabled);
+  const l=document.getElementById('callLocal'); if(l)l.style.visibility=v.enabled?'visible':'hidden';
+}
+async function callPoll(){
+  let u=null; try{u=me()}catch(e){return}
+  if(!u||document.hidden)return;
+  if(CALL_INC)return;
+  const rows=await sbCallList();
+  if(!rows.length)return;
+  if(CALL){
+    const mine=rows.filter(function(r){return r.id===CALL.rowId})[0];
+    if(mine&&mine.doc&&mine.doc.status==='ended'){callEnd('Appel terminé')}
+    return;
+  }
+  const t=Date.now();
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i], d=r.doc||{};
+    if(d.status!=='ringing'||d.to!==u.id)continue;
+    if(t-(d.ts||0)>45000)continue;
+    if(CALL_SEEN[r.id])continue;
+    CALL_SEEN[r.id]=1;
+    callIncomingShow(r.id,d);
+    break;
+  }
+}
+setInterval(callPoll,2500);
 </script>
 </body>
 </html>
