@@ -36,13 +36,20 @@ jobs:
           BUBBLEWRAP_KEYSTORE_PASSWORD: svpass123
           BUBBLEWRAP_KEY_PASSWORD: svpass123
         run: |
-          (bubblewrap build --skipPwaValidation < /dev/null 2>&1 || true) | tee build.log
-          ls -la
-          if [ ! -f app-release-signed.apk ] && [ -f app-release-unsigned.apk ]; then
-            BT=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
-            "$BT/apksigner" sign --ks android.keystore --ks-pass pass:svpass123 --key-pass pass:svpass123 --out app-release-signed.apk app-release-unsigned.apk | tee -a build.log
-          fi
-          ls -la *.apk >> build.log 2>&1 || true
+          {
+            echo "== java =="; java -version 2>&1
+            echo "== node =="; node -v
+            echo "== bubblewrap =="; bubblewrap --version 2>&1
+            echo "== sdk =="; echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME" 2>&1
+            echo "== build =="
+            bubblewrap build --skipPwaValidation < /dev/null 2>&1 || echo "BUILD_EXIT=$?"
+            echo "== files =="; ls -la
+            if [ ! -f app-release-signed.apk ] && [ -f app-release-unsigned.apk ]; then
+              BT=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+              "$BT/apksigner" sign --ks android.keystore --ks-pass pass:svpass123 --key-pass pass:svpass123 --out app-release-signed.apk app-release-unsigned.apk 2>&1
+            fi
+            echo "== apks =="; ls -la *.apk *.aab 2>&1
+          } | tee build.log
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -59,12 +66,13 @@ jobs:
           files: |
             app-release-signed.apk
             app-release-unsigned.apk
-      - name: Save log on failure
-        if: failure()
+      - name: Save log
+        if: always()
         run: |
-          { echo "== build.log =="; cat build.log 2>/dev/null; echo "== files =="; ls -la; } > build-log.txt
           git config user.name "sv-bot"
           git config user.email "sv-bot@users.noreply.github.com"
-          git add -f build-log.txt
+          git add -f build-log.txt 2>/dev/null || true
+          cp build.log build-log.txt 2>/dev/null || true
+          git add -f build-log.txt || true
           git commit -m "build log" || true
           git push || true
