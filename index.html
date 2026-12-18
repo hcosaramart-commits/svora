@@ -218,6 +218,18 @@ font-size:13px;padding:8px 14px;border-radius:999px}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes slideUp{from{transform:translateY(30px)}to{transform:none}}
+.legend{position:fixed;inset:0;z-index:200;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;
+background:radial-gradient(circle at 50% 44%,rgba(124,77,255,.55),rgba(6,4,16,.93) 62%,#05030d 100%);animation:lgFade 4.8s ease forwards}
+@keyframes lgFade{0%{opacity:0}8%{opacity:1}84%{opacity:1}100%{opacity:0}}
+.lg-pear{position:relative;font-size:150px;filter:drop-shadow(0 0 34px #ffd166);animation:lgPear 4.8s cubic-bezier(.2,.9,.2,1) forwards}
+@keyframes lgPear{0%{transform:scale(.05) rotate(-30deg);opacity:0}16%{transform:scale(1.3) rotate(7deg);opacity:1}28%{transform:scale(1) rotate(0)}86%{transform:scale(1.06)}100%{transform:scale(1.75);opacity:0}}
+.lg-ring{position:absolute;width:210px;height:210px;border-radius:50%;border:2px solid rgba(255,209,102,.85);animation:lgRing 2.8s ease-out forwards}
+@keyframes lgRing{0%{transform:scale(.2);opacity:.95}100%{transform:scale(5);opacity:0}}
+.lg-star{position:absolute;font-size:18px;animation:lgStar 3.6s ease-out forwards}
+@keyframes lgStar{0%{transform:translate(0,0) scale(.4);opacity:0}22%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.25);opacity:0}}
+.lg-title{position:absolute;bottom:20%;left:0;right:0;text-align:center;font-weight:800;letter-spacing:.09em;font-size:21px;color:#fff;text-shadow:0 0 18px #ffd166,0 0 44px #7c4dff;animation:lgTitle 4.8s ease forwards}
+.lg-sub{display:block;font-size:13px;font-weight:600;color:#e9e3ff;margin-top:7px;letter-spacing:.02em}
+@keyframes lgTitle{0%{transform:translateY(20px);opacity:0}20%{transform:translateY(0);opacity:1}84%{opacity:1}100%{opacity:0}}
 .pcar{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .pcar::-webkit-scrollbar{display:none}
 .pcar-i{flex:0 0 100%;scroll-snap-align:start;background-size:cover;background-position:center}
@@ -1092,6 +1104,20 @@ function cmtHtml(c){
   if(c&&c.sticker){const s=stickerOf(c.sticker);return '<div class="c"><b>'+esc(c.author)+'</b><span class="cstk">'+(s?s.emoji:'🎁')+'</span></div>'}
   return '<div class="c"><b>'+esc(c?c.author:'')+'</b><br>'+esc(c?c.text:'')+'</div>';
 }
+function playLegend(from){
+  const el=document.createElement('div');
+  el.className='legend';
+  let stars='';
+  for(let i=0;i<28;i++){
+    const a=Math.random()*Math.PI*2, d=90+Math.random()*230;
+    stars+='<span class="lg-star" style="--dx:'+(Math.cos(a)*d).toFixed(0)+'px;--dy:'+(Math.sin(a)*d).toFixed(0)+'px;animation-delay:'+(Math.random()*1.3).toFixed(2)+'s">'+(Math.random()<.5?'✨':'⭐')+'</span>';
+  }
+  el.innerHTML='<div class="lg-ring"></div><div class="lg-ring" style="animation-delay:.5s"></div><div class="lg-ring" style="animation-delay:1s"></div>'+
+    stars+'<div class="lg-pear">🍐</div>'+
+    '<div class="lg-title">POIRE LÉGENDAIRE<span class="lg-sub">offerte par '+esc(from||'un membre')+' · +100 ⚡</span></div>';
+  document.body.appendChild(el);
+  setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},5000);
+}
 function burst(effect){
   const room=document.querySelector('.room'); if(!room)return;
   let layer=document.getElementById('fxLayer');
@@ -1139,7 +1165,9 @@ function sendSticker(sid){
   l.comments=l.comments||[];
   l.comments.push({author:u.name,text:'',sticker:sid,at:now()});
   addNotif(l.host,'comment',u.name+' t’a envoyé le sticker '+s.name+' (+'+s.dop+' Dopamine)','live:'+l.id);
-  save(); closeStickers(); burst(s.effect); toast('Sticker envoyé · −'+s.price+' ⚡');
+  save(); closeStickers();
+  if(s.effect==='pear')playLegend(u.name); else burst(s.effect);
+  toast('Sticker envoyé · −'+s.price+' ⚡');
   const list=document.getElementById('cmtList');
   if(list){
     const d=document.createElement('div');
@@ -1476,9 +1504,13 @@ function roomSoftSync(u){
     list.innerHTML=cs.length?cs.map(cmtHtml).join(''):'<div class="c muted">Sois le premier à commenter…</div>';
     list.scrollTop=list.scrollHeight;
     if(cs.length>prev){
-      let fx=null;
-      cs.slice(prev).forEach(function(c){ if(c.sticker&&!fx){const st=stickerOf(c.sticker); if(st)fx=st.effect} });
-      if(fx)burst(fx);
+      let fx=null, lg=null;
+      cs.slice(prev).forEach(function(c){
+        if(!c.sticker)return;
+        const st=stickerOf(c.sticker); if(!st)return;
+        if(st.effect==='pear'){ if(!lg)lg=c.author } else if(!fx){ fx=st.effect }
+      });
+      if(lg)playLegend(lg); else if(fx)burst(fx);
     }
   }
   updateViewers(l);
