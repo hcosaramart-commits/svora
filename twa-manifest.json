@@ -1,0 +1,42 @@
+{
+  "packageId": "io.github.hcosaramartcommits.sv",
+  "host": "hcosaramart-commits.github.io",
+  "name": "SV",
+  "launcherName": "SV",
+  "display": "standalone",
+  "themeColor": "#0d0c12",
+  "themeColorDark": "#000000",
+  "navigationColor": "#0d0c12",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#0d0c12",
+  "enableNotifications": true,
+  "startUrl": "/svora/",
+  "iconUrl": "https://hcosaramart-commits.github.io/svora/icon-512.png",
+  "maskableIconUrl": "https://hcosaramart-commits.github.io/svora/icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://hcosaramart-commits.github.io/svora/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://hcosaramart-commits.github.io/svora/",
+  "minSdkVersion": 21,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}
