@@ -1,5 +1,9 @@
 name: Push notifications SV
 on:
+  push:
+    paths:
+      - '.github/workflows/push.yml'
+      - 'push-worker.js'
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
