@@ -183,6 +183,9 @@ padding:4px 10px;transition:transform .15s,color .15s}
 font-size:20px;font-weight:700;display:grid;place-items:center;box-shadow:0 6px 18px rgba(124,77,255,.45);transition:transform .15s}
 .bnav-create:active{transform:scale(.9)}
 body.feed-mode .wrap{padding:0}
+.brand{width:66px;height:66px;border-radius:18px;display:block;margin:0 0 10px;box-shadow:0 10px 30px rgba(124,77,255,.35)}
+.brand.sm{width:32px;height:32px;border-radius:9px;margin:0;box-shadow:none}
+img.tf-logo{width:34px;height:34px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.55)}
 body.feed-mode .topbar{display:none}
 .tf-logo{position:fixed;top:calc(10px + env(safe-area-inset-top));left:14px;z-index:7;font-size:22px;font-weight:800;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none}
 .tfeed{height:100vh;height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;
@@ -255,7 +258,7 @@ padding:14px 14px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;anima
 
 <section id="authScreen">
   <div class="auth-card">
-    <div class="logo">SV</div>
+    <img class="brand" src="logo.png" alt="SV"/>
     <div class="muted" style="margin-bottom:16px">Le réseau des lives — accès par identifiant</div>
     <form onsubmit="doLogin();return false">
       <label>Identifiant</label>
@@ -282,7 +285,7 @@ padding:14px 14px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;anima
 <section id="appScreen" class="hidden">
   <div class="topbar">
     <div class="in">
-      <div class="logo" style="font-size:20px;margin:0">SV</div>
+      <img class="brand sm" src="logo.png" alt="SV"/>
       <div class="grow"></div>
       <span id="whoBadge" class="badge acc"></span>
       <button class="ghost sm" id="btnAdmin" onclick="go('admin')" style="display:none;padding:7px 10px">⚙️</button><button class="ghost sm" onclick="doLogout()">Quitter</button>
@@ -556,7 +559,7 @@ function renderView(){
 function viewFeed(u){
   const msgs=S.messages.filter(m=>m.to==='all'||m.to===u.id).slice(-3).reverse();
   const posts=S.posts.slice().sort((a,b)=>b.at-a.at);
-  let h='<div class="tf-logo">SV</div><div class="tfeed">';
+  let h='<img class="tf-logo" src="logo.png" alt="SV"/><div class="tfeed">';
   if(msgs.length){
     h+='<div class="tf-msg">'+msgs.map(m=>'<div class="tf-banner"><b>'+esc(m.from)+'</b> · '+esc(m.text)+'</div>').join('')+'</div>';
   }
