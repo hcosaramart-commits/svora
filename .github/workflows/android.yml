@@ -3,7 +3,6 @@ on:
   push:
     paths:
       - '.github/workflows/android.yml'
-      - 'twa-manifest.json'
   workflow_dispatch:
 
 permissions:
@@ -12,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,57 +21,49 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install bubblewrap
-        run: npm install -g @bubblewrap/cli
-      - name: Configure SDK paths
+      - name: Prepare web assets
         run: |
-          mkdir -p ~/.bubblewrap
-          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
-          cat ~/.bubblewrap/config.json
-      - name: Keystore
-        run: keytool -genkeypair -v -keystore android.keystore -alias android -keyalg RSA -keysize 2048 -validity 10000 -storepass svpass123 -keypass svpass123 -dname "CN=SV, OU=SV, O=SV, L=Paris, C=FR"
+          mkdir -p www
+          cp index.html manifest.webmanifest icon-192.png icon-512.png icon-180.png logo.png www/
+          ls -la www
+      - name: Capacitor project
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init SV io.github.hcosaramartcommits.sv --web-dir=www
+          npx cap add android
+          npx cap sync android
+      - name: Permissions and app name
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>\n    <uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$M"
+          grep -n "uses-permission" "$M" | head -20
       - name: Build APK
-        env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: svpass123
-          BUBBLEWRAP_KEY_PASSWORD: svpass123
         run: |
-          {
-            echo "== java =="; java -version 2>&1
-            echo "== node =="; node -v
-            echo "== bubblewrap =="; bubblewrap --version 2>&1
-            echo "== sdk =="; echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME" 2>&1
-            echo "== build =="
-            bubblewrap build --skipPwaValidation < /dev/null 2>&1 || echo "BUILD_EXIT=$?"
-            echo "== files =="; ls -la
-            if [ ! -f app-release-signed.apk ] && [ -f app-release-unsigned.apk ]; then
-              BT=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
-              "$BT/apksigner" sign --ks android.keystore --ks-pass pass:svpass123 --key-pass pass:svpass123 --out app-release-signed.apk app-release-unsigned.apk 2>&1
-            fi
-            echo "== apks =="; ls -la *.apk *.aab 2>&1
-          } | tee build.log
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee ../build.log
+          cd ..
+          ls -la android/app/build/outputs/apk/debug/ | tee -a build.log
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: sv-apk
-          path: |
-            app-release-signed.apk
-            app-release-unsigned.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
           name: SV APK ${{ github.run_number }}
-          body: APK Android de SV
-          files: |
-            app-release-signed.apk
-            app-release-unsigned.apk
+          body: Application Android SV (version test)
+          files: android/app/build/outputs/apk/debug/app-debug.apk
       - name: Save log
         if: always()
         run: |
+          cp build.log /tmp/b.log 2>/dev/null || true
+          { echo "== result =="; ls -la android/app/build/outputs/apk/debug/ 2>&1; echo "== tail =="; tail -60 /tmp/b.log 2>/dev/null; } > build-log.txt
           git config user.name "sv-bot"
           git config user.email "sv-bot@users.noreply.github.com"
-          git add -f build-log.txt 2>/dev/null || true
-          cp build.log build-log.txt 2>/dev/null || true
           git add -f build-log.txt || true
           git commit -m "build log" || true
           git push || true
