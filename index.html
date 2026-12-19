@@ -662,7 +662,7 @@ function pfmTryPlay(reset){
   if(reset){try{a.currentTime=0}catch(e){}}
   let p=null;
   try{p=a.play()}catch(e){PFM.blocked=true;pfmArm();return}
-  if(p&&p.catch)p.catch(function(){PFM.blocked=true;pfmArm()});
+  if(p&&p.then)p.then(function(){PFM.blocked=false}).catch(function(){PFM.blocked=true;pfmArm()});
 }
 function pfmSync(){
   const t=pfmTarget();
