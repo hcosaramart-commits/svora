@@ -24,7 +24,7 @@ jobs:
       - name: Prepare web assets
         run: |
           mkdir -p www
-          cp index.html manifest.webmanifest icon-192.png icon-512.png icon-180.png logo.png www/
+          cp index.html manifest.webmanifest icon-192.png icon-512.png icon-180.png icon-1024.png logo.png www/
           ls -la www
       - name: Capacitor project
         run: |
@@ -33,6 +33,26 @@ jobs:
           npx cap init SV io.github.hcosaramartcommits.sv --web-dir=www
           npx cap add android
           npx cap sync android
+      - name: App icon
+        run: |
+          set -e
+          IM=$(command -v magick || command -v convert)
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            case $d in
+              mdpi) s=48 ;;
+              hdpi) s=72 ;;
+              xhdpi) s=96 ;;
+              xxhdpi) s=144 ;;
+              xxxhdpi) s=192 ;;
+            esac
+            mkdir -p android/app/src/main/res/mipmap-$d
+            "$IM" icon-1024.png -resize ${s}x${s} android/app/src/main/res/mipmap-$d/ic_launcher.png
+            "$IM" icon-1024.png -resize ${s}x${s} android/app/src/main/res/mipmap-$d/ic_launcher_round.png
+            f=$((s*225/100)); g=$((f*3/5))
+            "$IM" icon-1024.png -resize ${g}x${g} -gravity center -background none -extent ${f}x${f} android/app/src/main/res/mipmap-$d/ic_launcher_foreground.png
+          done
+          sed -i 's|<color name="ic_launcher_background">.*</color>|<color name="ic_launcher_background">#0d0c12</color>|' android/app/src/main/res/values/ic_launcher_background.xml || true
+          echo "icones installees"
       - name: Permissions and app name
         run: |
           M=android/app/src/main/AndroidManifest.xml
