@@ -555,7 +555,7 @@ const STICKERS=[
   {id:'rain',name:'Pluie',emoji:'🌧️',price:20,dop:10,effect:'rain'},
   {id:'heart',name:'Cœurs',emoji:'💖',price:15,dop:8,effect:'hearts'},
   {id:'fire',name:'Feu',emoji:'🔥',price:25,dop:12,effect:'fire'},
-  {id:'snow',name:'Neige',emoji:'❄️',price:25,dop:12,effect:'snow'},
+  {id:'snow',name:'Neige',emoji:'❄️',price:50,dop:40,effect:'snow'},
   {id:'confetti',name:'Confettis',emoji:'🎉',price:30,dop:15,effect:'confetti'},
   {id:'laugh',name:'Mort de rire',emoji:'😂',price:10,dop:5,effect:'laugh'},
   {id:'ghost',name:'Fantôme',emoji:'👻',price:20,dop:10,effect:'ghost'},
@@ -1783,28 +1783,50 @@ function rainFx(){
   setTimeout(function(){ if(layer&&layer.parentNode)layer.parentNode.removeChild(layer) },4850);
   if(navigator.vibrate){try{navigator.vibrate(8)}catch(e){}}
 }
+function snowSVG(){
+  let arms='';
+  const angles=[0,60,120,180,240,300];
+  for(let i=0;i<angles.length;i++){
+    arms+='<g transform="rotate('+angles[i]+' 20 20)">'+
+      '<line x1="20" y1="20" x2="20" y2="4"/>'+
+      '<line x1="20" y1="10.5" x2="15" y2="6"/>'+
+      '<line x1="20" y1="10.5" x2="25" y2="6"/>'+
+      '<line x1="20" y1="16" x2="16.4" y2="12.2"/>'+
+      '<line x1="20" y1="16" x2="23.6" y2="12.2"/>'+
+    '</g>';
+  }
+  return '<svg viewBox="0 0 40 40" width="100%" height="100%" style="display:block;overflow:visible">'+
+    '<g stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" fill="none" opacity=".95">'+arms+'</g>'+
+    '<circle cx="20" cy="20" r="2.1" fill="#ffffff"/></svg>';
+}
 function snowFx(){
   const room=document.querySelector('.room')||document.body;
   let layer=document.getElementById('snowLayer');
   if(layer&&layer.parentNode)layer.parentNode.removeChild(layer);
   layer=document.createElement('div');
   layer.id='snowLayer';
-  layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:9;background:linear-gradient(180deg,rgba(180,210,255,.12),rgba(255,255,255,.05));transition:opacity .7s';
+  layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:9;background:linear-gradient(180deg,rgba(180,210,255,.14),rgba(255,255,255,.06));transition:opacity .7s';
   room.appendChild(layer);
-  for(let i=0;i<62;i++){
-    const f=document.createElement('i');
-    const sz=4+Math.random()*10;
-    f.style.cssText='position:absolute;top:-12%;left:'+(Math.random()*104-2)+'%;width:'+sz+'px;height:'+sz+'px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffffff 0%,#ffffff 42%,rgba(214,236,255,.85) 60%,rgba(255,255,255,0) 72%);box-shadow:0 0 9px rgba(220,240,255,.85);opacity:'+(0.6+Math.random()*0.4);
-    layer.appendChild(f);
-    const dur=3600+Math.random()*2600, delay=Math.random()*1500;
-    const sway=(Math.random()*10-5).toFixed(1);
-    if(f.animate){
-      f.animate([{transform:'translate3d(0,-10vh,0) rotate(0deg)',opacity:0},{opacity:1,offset:.08},{transform:'translate3d('+sway+'vw,52vh,0) rotate(160deg)',offset:.5},{transform:'translate3d(-'+sway+'vw,108vh,0) rotate(320deg)',opacity:.9}],
-        {duration:dur,delay:delay,iterations:Math.ceil(5000/dur),easing:'linear',fill:'both'});
+  for(let i=0;i<46;i++){
+    const wrap=document.createElement('div');
+    const sz=14+Math.random()*22;
+    wrap.style.cssText='position:absolute;top:-14%;left:'+(Math.random()*102-1)+'%;width:'+sz+'px;height:'+sz+'px;filter:drop-shadow(0 0 7px rgba(215,238,255,.9));opacity:'+(0.7+Math.random()*0.3);
+    wrap.innerHTML=snowSVG();
+    layer.appendChild(wrap);
+    const dur=4200+Math.random()*2800, delay=Math.random()*1600;
+    const sway=(Math.random()*9-4.5).toFixed(1);
+    const spin=(Math.random()>0.5?1:-1)*(160+Math.random()*220);
+    if(wrap.animate){
+      wrap.animate([
+        {transform:'translate3d(0,-12vh,0) rotate(0deg)',opacity:0},
+        {opacity:1,offset:.07},
+        {transform:'translate3d('+sway+'vw,50vh,0) rotate('+(spin/2)+'deg)',offset:.5},
+        {transform:'translate3d(-'+sway+'vw,110vh,0) rotate('+spin+'deg)',opacity:.85}
+      ],{duration:dur,delay:delay,iterations:Math.ceil(5200/dur),easing:'linear',fill:'both'});
     }
   }
-  setTimeout(function(){ layer.style.opacity='0' },4200);
-  setTimeout(function(){ if(layer&&layer.parentNode)layer.parentNode.removeChild(layer) },5000);
+  setTimeout(function(){ layer.style.opacity='0' },4300);
+  setTimeout(function(){ if(layer&&layer.parentNode)layer.parentNode.removeChild(layer) },5100);
   if(navigator.vibrate){try{navigator.vibrate(8)}catch(e){}}
 }
 function burst(effect){
