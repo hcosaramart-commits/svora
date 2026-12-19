@@ -344,10 +344,58 @@ button:active,.btn:active,.ghost:active,.danger:active,.warnbtn:active,.dmrow:ac
 .ava{transition:transform .2s ease,box-shadow .25s ease}
 .ava:active{transform:scale(.92)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- SON DU PROFIL — code SAÏF ---------- */
+#pfmAudio{display:none}
+.wrap{transition:padding-top .26s cubic-bezier(.2,.8,.25,1)}
+body.pfm-live .wrap{padding-top:80px}
+.pfm-stop{position:fixed;top:calc(63px + env(safe-area-inset-top));right:14px;z-index:46;width:54px;height:54px;border-radius:50%;
+display:flex;align-items:center;justify-content:center;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+font-size:25px;font-weight:800;line-height:1;color:#fff;background:transparent;border:none;isolation:isolate;
+box-shadow:0 10px 26px rgba(0,0,0,.55);opacity:0;transform:scale(.55) translateY(-8px);pointer-events:none;
+transition:opacity .2s ease,transform .34s cubic-bezier(.2,1.55,.4,1)}
+.pfm-stop::before{content:"";position:absolute;inset:-3px;border-radius:50%;z-index:-1;background:conic-gradient(from 0deg,#7c4dff,#ff2d78,#ffd166,#7c4dff,#4dd0ff,#7c4dff);animation:pfmSpin 3.2s linear infinite;animation-play-state:paused}
+.pfm-stop::after{content:"";position:absolute;inset:0;border-radius:50%;z-index:-1;background:radial-gradient(circle at 34% 26%,#4a377f 0%,#1d1830 58%,#0d0c12 100%)}
+.pfm-stop.on{opacity:1;transform:none;pointer-events:auto;animation:pfmHalo 2.4s ease-out infinite}
+.pfm-stop.on::before{animation-play-state:running}
+.pfm-stop:active{transform:scale(.88)}
+@keyframes pfmSpin{to{transform:rotate(360deg)}}
+@keyframes pfmHalo{0%{box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 0 rgba(167,139,250,.55)}70%{box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 15px rgba(167,139,250,0)}100%{box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 0 rgba(167,139,250,0)}}
+.pfm-card{position:relative;overflow:hidden;background:linear-gradient(150deg,#231a40 0%,#17161f 56%,#17161f 100%);border-color:rgba(124,77,255,.4)}
+.pfm-card::before{content:"";position:absolute;width:210px;height:210px;right:-80px;top:-110px;border-radius:50%;background:radial-gradient(circle,rgba(124,77,255,.38),rgba(124,77,255,0) 70%);pointer-events:none}
+.pfm-card.locked{background:var(--card);border-color:var(--line)}
+.pfm-card.locked::before{display:none}
+.pfm-head,.pfm-lockrow{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.pfm-tile{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:0 0 46px;
+background:linear-gradient(140deg,#33285a,#1b1828);border:1px solid rgba(255,255,255,.11);color:#d6ccff;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.pfm-card.locked .pfm-tile{background:var(--card2);color:var(--muted);box-shadow:none}
+.pfm-name{font-weight:700;font-size:15px;line-height:1.2}
+.pfm-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.pfm-track{display:flex;align-items:center;gap:13px;margin:14px 0 12px;padding:12px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07);position:relative;z-index:1}
+.pfm-disc{width:48px;height:48px;border-radius:50%;flex:0 0 48px;position:relative;background:repeating-radial-gradient(circle at 50% 50%,#15131d 0 2px,#2b2739 2px 3.2px);box-shadow:0 3px 10px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.08)}
+.pfm-disc::before{content:"";position:absolute;inset:13px;border-radius:50%;background:conic-gradient(from 30deg,#7c4dff,#ff2d78,#ffd166,#7c4dff);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.pfm-disc::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#0d0c12;box-shadow:0 0 0 1px rgba(255,255,255,.18);z-index:1}
+.pfm-card.on .pfm-disc{animation:pfmSpin 4.6s linear infinite}
+.pfm-track b{display:block;font-size:15px;letter-spacing:.06em}
+.pfm-len{font-size:12px;color:var(--muted);margin-top:1px}
+.pfm-eq{display:flex;align-items:flex-end;gap:3px;height:22px;flex:0 0 auto}
+.pfm-eq i{display:block;width:3px;border-radius:3px;background:linear-gradient(#c3aaff,#7c4dff);height:30%}
+.pfm-card.on .pfm-eq i{animation:pfmEq .9s ease-in-out infinite}
+.pfm-card.on .pfm-eq i:nth-child(2){animation-delay:.15s}
+.pfm-card.on .pfm-eq i:nth-child(3){animation-delay:.3s}
+.pfm-card.on .pfm-eq i:nth-child(4){animation-delay:.45s}
+@keyframes pfmEq{0%,100%{height:25%}50%{height:100%}}
+.pfm-desc{font-size:13px;color:#c9c4e0;line-height:1.55;margin:0 0 12px;position:relative;z-index:1}
+.pfm-key{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;margin:0 2px;border-radius:7px;background:#0d0c12;border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:14px;vertical-align:-4px;line-height:1}
+.pfm-btn{width:100%;position:relative;z-index:1}
+.pfm-tag{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 8px 2px 6px;border-radius:999px;background:rgba(124,77,255,.16);border:1px solid rgba(124,77,255,.36);color:#c3aaff;font-size:11px;font-weight:600;line-height:1.3;vertical-align:1px}
+.pfm-tag svg{width:13px;height:13px}
 </style>
 </head>
 <body>
 <div id="toast"></div>
+<audio id="pfmAudio" src="saif.mp3" loop preload="auto" playsinline></audio>
+<button id="pfmStop" class="pfm-stop" type="button" onclick="stopProfileSound(true)" aria-label="Arrêter le son du profil" title="Arrêter le son" aria-hidden="true">ツ</button>
 <div id="callUI" class="hidden">
   <video id="callRemote" playsinline autoplay></video>
   <video id="callLocal" playsinline autoplay muted></video>
@@ -537,6 +585,127 @@ function presRefresh(soft){
   }).catch(function(){});
 }
 function uid(){return Math.random().toString(36).slice(2,9)}
+/* ===================== SON DU PROFIL — CODE SAÏF ===================== */
+let PFM={uid:null,playing:false,stopped:false,blocked:false,armed:false};
+function codeNorm(s){
+  var t=String(s==null?'':s);
+  try{t=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'')}catch(e){}
+  return t.toUpperCase().replace(/[^A-Z0-9]/g,'');
+}
+function hasSoundCode(u){
+  if(!u)return false;
+  return (S.redeem||[]).some(function(r){return r.u===u.id&&codeNorm(r.code)==='SAIF'});
+}
+function soundOn(u){return !!(u&&u.sound==='saif')}
+function soundSet(on){
+  const u=me(); if(!u)return;
+  if(on&&!hasSoundCode(u)){toast('Cette option est verrouillée');return}
+  u.sound=on?'saif':'';
+  save(); render();
+  toast(on?'Son SAÏF mis sur ton profil':'Son retiré de ton profil');
+}
+function soundCard(u){
+  const active=soundOn(u);
+  if(!hasSoundCode(u)){
+    return '<div class="card pfm-card locked"><div class="pfm-lockrow">'+
+      '<span class="pfm-tile">'+ico('lock')+'</span>'+
+      '<div class="grow"><div class="pfm-name">Son du profil</div><div class="pfm-sub">Option verrouillée — code requis</div></div>'+
+      '</div></div>';
+  }
+  let h='<div class="card pfm-card'+(active?' on':'')+'">';
+  h+='<div class="pfm-head"><span class="pfm-tile">'+ico('note')+'</span>'+
+     '<div class="grow"><div class="pfm-name">Son du profil</div><div class="pfm-sub">Débloqué avec le code SAÏF</div></div>'+
+     (active?'<span class="badge ok">Actif</span>':'<span class="badge">Inactif</span>')+'</div>';
+  h+='<div class="pfm-track"><span class="pfm-disc"></span>'+
+     '<div class="grow"><b>SAÏF</b><div class="pfm-len">Piste exclusive · 19 secondes</div></div>'+
+     '<span class="pfm-eq"><i></i><i></i><i></i><i></i></span></div>';
+  h+='<p class="pfm-desc">Quand quelqu’un ouvre ton profil, la musique se lance toute seule. Pour l’arrêter, il touche le bouton <span class="pfm-key">ツ</span> en haut à droite.</p>';
+  if(active)h+='<button class="ghost sm pfm-btn" onclick="soundSet(false)">Retirer le son de mon profil</button>';
+  else h+='<button class="btn pfm-btn" onclick="soundSet(true)">Mettre le son sur mon profil</button>';
+  h+='</div>';
+  return h;
+}
+function pfmEl(){return document.getElementById('pfmAudio')}
+function pfmShow(on){
+  const b=document.getElementById('pfmStop'); if(!b)return;
+  b.classList.toggle('on',!!on);
+  b.setAttribute('aria-hidden',on?'false':'true');
+}
+function pfmAudioStop(){
+  const a=pfmEl(); if(!a)return;
+  try{a.pause()}catch(e){}
+  try{a.currentTime=0}catch(e){}
+}
+function pfmReset(){
+  pfmAudioStop();
+  PFM.uid=null; PFM.playing=false; PFM.stopped=false; PFM.blocked=false;
+  pfmShow(false);
+  document.body.classList.remove('pfm-live');
+}
+function pfmTarget(){
+  const u=me(); if(!u||tab!=='profile')return null;
+  const t=profileId?user(profileId):u;
+  return (t&&soundOn(t)&&!t.banned)?t:null;
+}
+function pfmArm(){
+  if(PFM.armed)return;
+  PFM.armed=true;
+  var h=function(){
+    document.removeEventListener('pointerdown',h,true);
+    PFM.armed=false;
+    if(PFM.uid&&PFM.playing&&!PFM.stopped){PFM.blocked=false;pfmTryPlay(false)}
+  };
+  document.addEventListener('pointerdown',h,true);
+}
+function pfmTryPlay(reset){
+  const a=pfmEl(); if(!a)return;
+  if(reset){try{a.currentTime=0}catch(e){}}
+  let p=null;
+  try{p=a.play()}catch(e){PFM.blocked=true;pfmArm();return}
+  if(p&&p.catch)p.catch(function(){PFM.blocked=true;pfmArm()});
+}
+function pfmSync(){
+  const t=pfmTarget();
+  if(!t){
+    if(PFM.uid||PFM.playing||document.body.classList.contains('pfm-live'))pfmReset();
+    else pfmShow(false);
+    return;
+  }
+  if(PFM.uid!==t.id){
+    PFM.uid=t.id; PFM.stopped=false; PFM.blocked=false; PFM.playing=true;
+    document.body.classList.add('pfm-live');
+    pfmShow(true);
+    try{if(window.AUD_EL&&AUD_EL.pause)AUD_EL.pause()}catch(e){}
+    pfmTryPlay(true);
+    return;
+  }
+  if(PFM.stopped){
+    PFM.playing=false;
+    pfmShow(false);
+    document.body.classList.remove('pfm-live');
+    return;
+  }
+  PFM.playing=true;
+  document.body.classList.add('pfm-live');
+  pfmShow(true);
+  const a=pfmEl();
+  if(a&&a.paused&&!PFM.blocked)pfmTryPlay(false);
+}
+function stopProfileSound(tap){
+  pfmAudioStop();
+  if(PFM.uid)PFM.stopped=true;
+  PFM.playing=false; PFM.blocked=false;
+  pfmShow(false);
+  document.body.classList.remove('pfm-live');
+  if(tap)toast('Son du profil arrêté');
+}
+document.addEventListener('visibilitychange',function(){
+  const a=pfmEl(); if(!a)return;
+  if(document.hidden){ if(PFM.playing&&!a.paused){try{a.pause()}catch(e){}} }
+  else if(PFM.playing&&PFM.uid&&!PFM.stopped&&a.paused){ pfmTryPlay(false); }
+});
+
+
 /* ===================== DOPAMINE / BOUTIQUE ===================== */
 const FRAMES=[
   {id:'',name:'Aucun cadre',price:0,ring:''},
@@ -664,6 +833,8 @@ function ico(n){
   if(n==='calendar')return '<svg viewBox="0 0 24 24" width="18" height="18"'+o+'><rect x="3.4" y="5" width="17.2" height="15.2" rx="2.6"/><path d="M3.4 9.6h17.2M8.2 3.4v3M15.8 3.4v3"/></svg>';
   if(n==='wrench')return '<svg viewBox="0 0 24 24" width="18" height="18"'+o+'><path d="M20 5.5a4.6 4.6 0 0 1-6 6L6.4 19a2 2 0 0 1-2.8-2.8l7.5-7.6a4.6 4.6 0 0 1 6-6l-2.6 2.6 1.3 3 3 1.3z"/></svg>';
   if(n==='gear')return '<svg viewBox="0 0 24 24" width="20" height="20"'+o+'><circle cx="12" cy="12" r="3.1"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3 1a7.6 7.6 0 0 0-2.6-1.5L13.9 2h-3.8l-.6 2.6A7.6 7.6 0 0 0 6.9 6L4.6 5 2.6 8.4l2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-1a7.6 7.6 0 0 0 2.6 1.5l.6 2.6h3.8l.6-2.6a7.6 7.6 0 0 0 2.6-1.5l2.3 1 2-3.4z"/></svg>';
+  if(n==='lock')return '<svg viewBox="0 0 24 24" width="24" height="24"'+o+'><rect x="4.6" y="10.3" width="14.8" height="10.4" rx="2.8"/><path d="M8 10.3V7.6a4 4 0 0 1 8 0v2.7"/><circle cx="12" cy="15.4" r="1.25" fill="currentColor" stroke="none"/><path d="M12 15.4v2" stroke-width="1.6"/></svg>';
+  if(n==='note')return '<svg viewBox="0 0 24 24" width="24" height="24"'+o+'><path d="M9.2 17.4V5.6l9.6-1.8v11.4"/><ellipse cx="6.6" cy="17.7" rx="2.7" ry="2.2"/><ellipse cx="16.4" cy="15.6" rx="2.7" ry="2.2"/></svg>';
   return '';
 }
 function ava(u,size){
@@ -744,6 +915,7 @@ function migrate(){
   if(!Array.isArray(S.codes)||!S.codes.length)S.codes=[{code:'5555',dop:20,at:now()}];
   if(!S.codes.some(function(c){return String(c.code).toUpperCase()==='GAZA'}))S.codes.push({code:'GAZA',dop:0,frame:'melon',at:now()});
   if(!S.codes.some(function(c){return String(c.code).toUpperCase()==='TR'}))S.codes.push({code:'TR',dop:0,frame:'kebab',at:now()});
+  if(!S.codes.some(function(c){return codeNorm(c.code)==='SAIF'}))S.codes.push({code:'SAÏF',dop:0,sound:'saif',at:now()});
 
   (S.posts||[]).forEach(function(p){(p.comments||[]).forEach(function(c){if(!c.id)c.id=uid()})});
   (S.lives||[]).forEach(function(l){(l.comments||[]).forEach(function(c){if(!c.id)c.id=uid()})});
@@ -807,7 +979,7 @@ function doRegister(){
   questGrant(id);
   save(); S.session=id; tab='feed'; render(); toast('Compte créé, bienvenue '+id);
 }
-function doLogout(){camStop();S.session=null;save();render();toast('Déconnecté')}
+function doLogout(){camStop();pfmReset();S.session=null;save();render();toast('Déconnecté')}
 
 /* ===================== RENDER ===================== */
 function render(){
@@ -823,7 +995,7 @@ function showFatal(e){
 function renderInner(){
   const u=me();
   const auth=document.getElementById('authScreen'), app=document.getElementById('appScreen');
-  if(!u){camStop();auth.classList.remove('hidden');app.classList.add('hidden');return}
+  if(!u){camStop();pfmReset();auth.classList.remove('hidden');app.classList.add('hidden');return}
   auth.classList.add('hidden');app.classList.remove('hidden');
   updateBell();
   document.getElementById('whoBadge').textContent=(u.role==='admin'?'👑 ':'')+u.name;
@@ -872,6 +1044,7 @@ function renderView(){
   } else stopRoomPresence();
   document.body.classList.toggle('feed-mode',tab==='feed');
   if(tab!=='feed') window.scrollTo({top:0,behavior:'smooth'});
+  pfmSync();
 }
 
 /* ---------- FEED (plein écran, type TikTok) ---------- */
@@ -1906,7 +2079,7 @@ function viewProfile(u,id){
   const lives=S.lives.filter(l=>l.host===target.id).length;
   let h='<div class="card"><div class="post-head" style="margin-bottom:12px">'+ava(target,58)+
     '<div class="grow"><div class="name">'+esc(target.name)+' '+(target.role==='admin'?'<span class="badge acc">admin</span>':'')+'</div>'+
-    '<div class="muted">@'+esc(target.id)+'</div></div>'+
+    '<div class="muted">@'+esc(target.id)+(soundOn(target)?'<span class="pfm-tag">'+ico('note')+' Son du profil</span>':'')+'</div></div>'+
     (mine?'':'<button class="'+(amFollower(target)?'okbtn':'btn sm')+'" onclick="toggleFollow(\''+esc(target.id)+'\')">'+(amFollower(target)?'Abonné ✓':'S’abonner')+'</button>')+
     '</div><p class="muted">'+esc(target.bio)+'</p>'+
     '<div class="row"><span class="badge">'+subsOf(target)+' abonnés</span>'+
@@ -1937,6 +2110,7 @@ function viewProfile(u,id){
        '<label>Code cadeau</label><input id="giftCode" placeholder="Entre ton code" autocapitalize="characters" autocomplete="off"/>'+
        '<div class="muted" style="margin-top:6px">Chaque code ne marche qu’une fois par compte.</div>'+
        '<div style="height:12px"></div><button class="btn sm" onclick="redeemCode()">Valider le code</button></div>';
+    h+=soundCard(u);
     h+=shopCard(u);
   }else{
     h+='<div class="row" style="margin-bottom:12px"><button class="ghost sm" onclick="go(\'events\')">← Classement</button>'+
@@ -1980,13 +2154,20 @@ function uploadAvatar(){
 }
 function redeemCode(){
   const u=me(); if(!u)return;
-  const c=String(val('giftCode')||'').trim().toUpperCase().replace(/\s+/g,'');
+  const c=codeNorm(val('giftCode'));
   if(!c){toast('Entre un code');return}
-  const gift=(S.codes||[]).find(function(g){return String(g.code).toUpperCase()===c});
+  let gift=(S.codes||[]).find(function(g){return codeNorm(g.code)===c});
+  if(!gift&&c==='SAIF')gift={code:'SAÏF',dop:0,sound:'saif'};
   if(!gift){toast('Code invalide');return}
   if(!Array.isArray(S.redeem))S.redeem=[];
-  if(S.redeem.some(function(r){return r.u===u.id&&String(r.code).toUpperCase()===c})){toast('Code déjà utilisé sur ce compte');return}
-  S.redeem.push({u:u.id,code:c,at:now()});
+  if(S.redeem.some(function(r){return r.u===u.id&&codeNorm(r.code)===c})){toast('Code déjà utilisé sur ce compte');return}
+  S.redeem.push({u:u.id,code:(gift.code||c),at:now()});
+  if(gift.sound){
+    u.sound=gift.sound;
+    save(); burst('stars'); render();
+    toast('Code validé : le son SAÏF est débloqué et ajouté à ton profil');
+    return;
+  }
   if(gift.frame){
     const f=frameOf(gift.frame);
     if(!Array.isArray(u.frames))u.frames=[];
@@ -2083,7 +2264,7 @@ function viewAdmin(u){
      '<div style="height:12px"></div><button class="btn sm" onclick="adminAddCode()">Créer le code</button>'+
      '<div style="height:8px"></div>'+
      (S.codes||[]).map(function(c){return '<div class="item"><div class="grow"><b>'+esc(c.code)+'</b>'+
-        '<div class="muted">'+(c.frame?'Cadre : '+esc(c.frame):c.dop+' Dopamine')+' · '+((S.redeem||[]).filter(function(r){return String(r.code).toUpperCase()===String(c.code).toUpperCase()}).length)+' utilisation(s)</div></div>'+
+        '<div class="muted">'+(c.sound?'Son du profil':(c.frame?'Cadre : '+esc(c.frame):c.dop+' Dopamine'))+' · '+((S.redeem||[]).filter(function(r){return codeNorm(r.code)===codeNorm(c.code)}).length)+' utilisation(s)</div></div>'+
         '<button class="danger sm" onclick="adminDelCode(\''+esc(c.code)+'\')">Supprimer</button></div>'}).join('')+
      '</div></div>';
   h+='<div class="adm-sec"><div class="adm-head">'+ico('megaphone')+' Message administratif</div><div class="card">'+
