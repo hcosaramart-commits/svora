@@ -438,6 +438,9 @@ button:active,.btn:active,.ghost:active,.danger:active,.warnbtn:active,.dmrow:ac
   <div id="postPreview"></div>
   <label>Légende</label>
   <textarea id="postText" placeholder="Décris ta photo…"></textarea>
+  <label>Musique (optionnel)</label>
+  <input id="postMusic" placeholder="Colle un lien YouTube (JUL, etc.)" autocomplete="off" autocapitalize="off" spellcheck="false"/>
+  <div class="muted" style="margin:-2px 0 10px">Une fois publié, appuie sur ♪ pour lancer la musique du post.</div>
   <button class="btn" style="width:100%;margin-top:12px" onclick="createPost()">Publier</button>
  </div>
 </div>
@@ -887,7 +890,7 @@ function viewFeed(u){
       '</div>'+
       '<div class="tinfo">'+
         '<button class="tname" onclick="openProfile(\''+esc(p.author)+'\')">@'+esc(p.author)+'</button>'+
-        (p.text?'<div class="tcap">'+esc(p.text)+'</div>':'')+
+        (p.text?'<div class="tcap">'+esc(p.text)+'</div>':'')+(p.music?musicChip(p):'')+
         '<div class="tmeta">'+ago(p.at)+' · '+subsOf(a)+' abonnés</div>'+
         '<button class="treply" onclick="openPost(\''+p.id+'\')">Répondre…</button>'+
       '</div></section>';
@@ -934,11 +937,49 @@ function clearPostPhoto(){
   renderPostPreview();
   const inp=document.getElementById('postFile'); if(inp)inp.value='';
 }
+function ytIdFrom(v){
+  v=String(v||'').trim(); if(!v)return '';
+  var m=v.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
+  if(m)return m[1];
+  if(/^[A-Za-z0-9_-]{11}$/.test(v))return v;
+  return '';
+}
+function musicChip(p){
+  if(!p||!p.music||!p.music.id)return '';
+  return '<button type="button" data-mz="'+p.id+'" onclick="event.stopPropagation();toggleMusic(this)" style="display:inline-flex;align-items:center;gap:7px;margin:8px 0 2px;padding:7px 13px;border-radius:999px;border:1px solid #7c4dff66;background:#7c4dff22;color:#f2f1f7;font-size:12px;font-weight:700;cursor:pointer">\u266a '+esc(p.music.title||'Musique')+'</button><div data-mzbox="1" style="display:block"></div>';
+}
+function toggleMusic(btn){
+  if(!btn)return;
+  var box=btn.nextElementSibling; if(!box)return;
+  if(box.dataset.on==='1'){box.innerHTML='';box.dataset.on='0';return}
+  var id=btn.getAttribute('data-mz');
+  var p=S.posts.find(function(x){return x.id===id}); if(!p||!p.music)return;
+  [].slice.call(document.querySelectorAll('[data-mzbox]')).forEach(function(b){b.innerHTML='';b.dataset.on='0'});
+  box.innerHTML='<div style="position:relative;padding-bottom:56%;height:0;border-radius:14px;overflow:hidden;margin:6px 0 4px;background:#000"><iframe src="https://www.youtube.com/embed/'+p.music.id+'?autoplay=1&playsinline=1&rel=0" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
+  box.dataset.on='1';
+}
+async function fetchMusicTitle(pid,yid){
+  try{
+    var r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+yid));
+    if(!r.ok)return;
+    var j=await r.json();
+    if(j&&j.title){
+      var p=S.posts.find(function(x){return x.id===pid});
+      if(p&&p.music&&p.music.id===yid){p.music.title=String(j.title).slice(0,80);save();if(tab==='feed')renderTabs()}
+    }
+  }catch(e){}
+}
 function createPost(){
-  const u=me(), tx=val('postText').trim();
-  if(tx.length<2&&!postImages.length){toast('Écris un texte ou choisis une photo');return}
-  S.posts.push({id:uid(),author:u.id,text:tx,images:postImages.slice(),image:postImages[0]||null,likes:[],comments:[],at:now()});
+  const u=me(), tx=val('postText').trim(), mv=val('postMusic');
+  const yid=ytIdFrom(mv);
+  if(mv.trim()&&!yid){toast('Lien YouTube invalide');return}
+  if(tx.length<2&&!postImages.length&&!yid){toast('Écris un texte ou choisis une photo');return}
+  const np={id:uid(),author:u.id,text:tx,images:postImages.slice(),image:postImages[0]||null,likes:[],comments:[],at:now()};
+  if(yid)np.music={id:yid,url:'https://www.youtube.com/watch?v='+yid,title:''};
+  S.posts.push(np);
   postImages=[];
+  const pmEl=document.getElementById('postMusic'); if(pmEl)pmEl.value='';
+  if(yid)fetchMusicTitle(np.id,yid);
   const t=document.getElementById('postText'); if(t)t.value='';
   closeCompose(); save(); go('feed'); toast('Publication envoyée');
 }
@@ -2048,7 +2089,7 @@ function openPost(id){
   if(sp)sp.innerHTML='<div style="display:flex;gap:10px;align-items:center;margin:10px 0">'+ava(a,40)+
     '<div><div class="name">'+esc(a.name)+'</div><div class="muted">@'+esc(p.author)+' · '+ago(p.at)+'</div></div></div>'+
     (p.text?'<div style="font-size:14px;margin-bottom:8px">'+esc(p.text)+'</div>':'')+
-    (p.image?'<img class="pimg" src="'+p.image+'" alt=""/>':'');
+    (p.image?'<img class="pimg" src="'+p.image+'" alt=""/>':'')+(p.music?musicChip(p):'');
   psRender();
   const el=document.getElementById('postSheet'); if(el)el.classList.remove('hidden');
 }
@@ -2127,6 +2168,7 @@ function openCompose(){
   renderPostPreview();
   const pv=document.getElementById('postPreview'); if(pv)pv.innerHTML='';
   const t=document.getElementById('postText'); if(t)t.value='';
+  const pm=document.getElementById('postMusic'); if(pm)pm.value='';
   const el=document.getElementById('compose'); if(el)el.classList.remove('hidden');
 }
 function closeCompose(){ const el=document.getElementById('compose'); if(el)el.classList.add('hidden'); }
