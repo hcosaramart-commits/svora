@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <meta name="theme-color" content="#0b0b11" />
 <title>SV</title>
 <link rel="manifest" href="manifest.webmanifest" />
@@ -13,8 +13,9 @@
 <link rel="apple-touch-icon" href="icon-180.png" />
 <link rel="icon" type="image/png" href="icon-192.png" />
 <style>
-html{-webkit-text-size-adjust:100%;touch-action:manipulation}
-button,a,label,.tact,.tpost,.trail,.tinfo{touch-action:manipulation}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation;background:#0d0c12}
+html,body{min-height:100%;background-color:#0d0c12}
+button,a,label,.tact{touch-action:manipulation}
 :root{--bg:#0d0c12;--card:#17161f;--card2:#1f1e2a;--line:#2b2a38;--txt:#f2f1f7;--muted:#9a97ad;
 --acc:#7c4dff;--acc2:#a78bfa;--ok:#28c76f;--warn:#ffb020;--bad:#ff4757}
 *{box-sizing:border-box}
@@ -174,7 +175,7 @@ body.call-mode .topbar,body.call-mode .tabs{display:none}
 
 /* ================= REFONTE TIKTOK ================= */
 #tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:space-around;
-background:rgba(13,12,18,.96);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+background:#0d0c12;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));
 width:100%;margin:0;border-radius:0;overflow:visible}
 .bnav-btn{background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;
 padding:4px 10px;transition:transform .15s,color .15s}
@@ -189,9 +190,9 @@ body.feed-mode .wrap{padding:0}
 .brand.sm{width:32px;height:32px;border-radius:9px;margin:0;box-shadow:none}
 img.tf-logo{width:34px;height:34px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.55)}
 .tf-logo{position:fixed;top:calc(10px + env(safe-area-inset-top));left:14px;z-index:7;font-size:22px;font-weight:800;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none}
-.tfeed{height:calc(100vh - 118px);height:calc(100dvh - 118px);overflow-y:auto;scroll-snap-type:y mandatory;
+.tfeed{height:calc(100vh - 118px);height:calc(100dvh - 118px);height:calc(100dvh - 118px - env(safe-area-inset-bottom));background:#08080d;overflow-y:auto;scroll-snap-type:y mandatory;
 overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
-.tpost{position:relative;height:calc(100vh - 118px);height:calc(100dvh - 118px);scroll-snap-align:start;
+.tpost{position:relative;height:calc(100vh - 118px);height:calc(100dvh - 118px);height:calc(100dvh - 118px - env(safe-area-inset-bottom));scroll-snap-align:start;
 background-size:contain;background-repeat:no-repeat;background-position:center;background-color:#08080d;display:flex;align-items:flex-end;animation:fadeUp .32s ease both}
 .tpost-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,transparent 26%,transparent 46%,rgba(0,0,0,.85) 100%)}
 .trail{position:absolute;right:10px;bottom:104px;display:flex;flex-direction:column;align-items:center;gap:17px;z-index:2}
@@ -236,7 +237,7 @@ font-size:13px;padding:8px 14px;border-radius:999px}
 .lg-title{margin-top:4px;text-align:center;font-weight:800;letter-spacing:.12em;font-size:15px;color:#fff;text-shadow:0 0 14px rgba(255,209,102,.9),0 0 30px rgba(124,77,255,.8);animation:lgTitle 4.2s ease forwards}
 .lg-sub{display:block;font-size:12px;font-weight:600;color:#e9e3ff;margin-top:5px;letter-spacing:.02em;opacity:.9}
 @keyframes lgTitle{0%,18%{opacity:0;transform:translateY(10px)}32%{opacity:1;transform:translateY(0)}84%{opacity:1}100%{opacity:0}}
-.pcar{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.pcar{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .pcar::-webkit-scrollbar{display:none}
 .pcar-i{flex:0 0 100%;scroll-snap-align:start;background-size:cover;background-position:center}
 .pdots{position:absolute;left:0;right:0;bottom:10px;display:flex;gap:6px;justify-content:center;z-index:4}
