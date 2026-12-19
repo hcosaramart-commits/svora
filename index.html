@@ -1099,7 +1099,7 @@ function pickPostVideo(){
       pc.getContext('2d').drawImage(c,0,0,pw,ph);
       poster=pc.toDataURL('image/jpeg',0.42);
     }catch(e){}
-    postVideo={blob:blob,dur:dur,poster:poster,mime:blob.type||'video/webm'};
+    postVideo={blob:blob,dur:dur,poster:poster,mime:blob.type||'video/webm',w:v.videoWidth||0,h:v.videoHeight||0};
     setVideoPreview();
     toast('Vidéo prête ('+Math.round(blob.size/1024)+' Ko)');
     try{URL.revokeObjectURL(src)}catch(e){}
@@ -1139,8 +1139,8 @@ function savePostVideo(pid){
 function videoBlock(p){
   if(!p||!p.video)return '';
   const v=p.video;
-  const poster=v.poster?('<img src="'+v.poster+'" alt="" style="width:100%;display:block"/>'):'<div style="width:100%;padding-bottom:56%;background:#1b1a25"></div>';
-  return '<div class="pvidwrap" data-vid="'+p.id+'" style="position:relative;border-radius:16px;overflow:hidden;margin:8px 0 4px;background:#000">'+poster+
+  const poster=v.poster?('<img src="'+v.poster+'" alt="" style="width:100%;max-height:60vh;object-fit:contain;display:block"/>'):'<div style="width:100%;padding-bottom:56%;background:#1b1a25"></div>';
+  return '<div class="pvidwrap" data-vid="'+p.id+'" style="position:relative;border-radius:16px;overflow:hidden;margin:8px 0 4px;background:#000;max-height:60vh;display:flex;align-items:center;justify-content:center">'+poster+
     '<button type="button" onclick="event.stopPropagation();togglePostVideo(this)" style="position:absolute;inset:0;width:100%;height:100%;background:linear-gradient(180deg,#0000,#0006);border:0;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:15px;cursor:pointer"><span style="width:44px;height:44px;border-radius:50%;background:#000a;border:1px solid #fff6;display:flex;align-items:center;justify-content:center;font-size:17px">▶</span>'+(Math.round(v.dur||15))+' s</button></div>';
 }
 async function togglePostVideo(btn){
@@ -1157,7 +1157,7 @@ async function togglePostVideo(btn){
     const bytes=new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
     const url=URL.createObjectURL(new Blob([bytes],{type:doc.mime||'video/webm'}));
-    wrap.innerHTML='<video src="'+url+'" autoplay loop muted playsinline style="width:100%;display:block;background:#000"></video>';
+    wrap.innerHTML='<video src="'+url+'" autoplay loop muted playsinline style="width:100%;max-height:60vh;object-fit:contain;display:block;background:#000"></video>';
     wrap.dataset.playing='1';
     const vid=wrap.querySelector('video');
     if(vid){ vid.play().catch(function(){}); }
@@ -1167,7 +1167,7 @@ function createPost(){
   const u=me(), tx=val('postText').trim();
   if(tx.length<2&&!postImages.length&&!postVideo&&!postAudio){toast('Écris un texte ou choisis une photo');return}
   const np={id:uid(),author:u.id,text:tx,images:postImages.slice(),image:postImages[0]||null,likes:[],comments:[],at:now()};
-  if(postVideo)np.video={dur:Math.round(postVideo.dur),poster:postVideo.poster||'',row:'vid_'+np.id,mime:postVideo.mime};
+  if(postVideo)np.video={dur:Math.round(postVideo.dur),poster:postVideo.poster||'',row:'vid_'+np.id,mime:postVideo.mime,w:postVideo.w||0,h:postVideo.h||0};
   if(postAudio)np.audio={row:'aud_'+np.id,name:postAudio.name};
   S.posts.push(np);
   postImages=[];
