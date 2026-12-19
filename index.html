@@ -1751,7 +1751,65 @@ function plantsFx(){
   setTimeout(function(){ if(layer&&layer.parentNode)layer.parentNode.removeChild(layer) },5050);
   if(navigator.vibrate){try{navigator.vibrate(10)}catch(e){}}
 }
+function rainFx(){
+  const room=document.querySelector('.room')||document.body;
+  let layer=document.getElementById('rainLayer');
+  if(layer&&layer.parentNode)layer.parentNode.removeChild(layer);
+  layer=document.createElement('div');
+  layer.id='rainLayer';
+  layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:9;background:linear-gradient(180deg,rgba(90,140,200,.10),rgba(18,36,64,.18));transition:opacity .7s';
+  room.appendChild(layer);
+  for(let i=0;i<85;i++){
+    const d=document.createElement('i');
+    const hh=14+Math.random()*26, ww=Math.random()<0.25?2.4:1.5;
+    d.style.cssText='position:absolute;top:-14%;left:'+(Math.random()*112-6)+'%;width:'+ww+'px;height:'+hh+'px;border-radius:2px;background:linear-gradient(180deg,rgba(205,232,255,0),rgba(188,224,255,.92));opacity:.8';
+    layer.appendChild(d);
+    const dur=620+Math.random()*620, delay=Math.random()*1700;
+    if(d.animate){
+      d.animate([{transform:'translate3d(0,-12vh,0)',opacity:0},{opacity:.9,offset:.12},{transform:'translate3d(-5.5vw,110vh,0)',opacity:.85}],
+        {duration:dur,delay:delay,iterations:Math.ceil(4300/dur),easing:'linear',fill:'both'});
+    }
+  }
+  const spl=setInterval(function(){
+    for(let k=0;k<2;k++){
+      const s=document.createElement('span');
+      s.style.cssText='position:absolute;bottom:'+(5+Math.random()*12)+'px;left:'+(Math.random()*100)+'%;width:10px;height:4px;border-radius:50%;border:1px solid rgba(200,230,255,.75);opacity:.85';
+      layer.appendChild(s);
+      if(s.animate){ s.animate([{transform:'scale(.2)',opacity:.9},{transform:'scale(2.6)',opacity:0}],{duration:540,easing:'ease-out',fill:'forwards'}) }
+      setTimeout(function(){ if(s.parentNode)s.parentNode.removeChild(s) },620);
+    }
+  },170);
+  setTimeout(function(){ clearInterval(spl); layer.style.opacity='0' },4050);
+  setTimeout(function(){ if(layer&&layer.parentNode)layer.parentNode.removeChild(layer) },4850);
+  if(navigator.vibrate){try{navigator.vibrate(8)}catch(e){}}
+}
+function snowFx(){
+  const room=document.querySelector('.room')||document.body;
+  let layer=document.getElementById('snowLayer');
+  if(layer&&layer.parentNode)layer.parentNode.removeChild(layer);
+  layer=document.createElement('div');
+  layer.id='snowLayer';
+  layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:9;background:linear-gradient(180deg,rgba(180,210,255,.12),rgba(255,255,255,.05));transition:opacity .7s';
+  room.appendChild(layer);
+  for(let i=0;i<62;i++){
+    const f=document.createElement('i');
+    const sz=4+Math.random()*10;
+    f.style.cssText='position:absolute;top:-12%;left:'+(Math.random()*104-2)+'%;width:'+sz+'px;height:'+sz+'px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffffff 0%,#ffffff 42%,rgba(214,236,255,.85) 60%,rgba(255,255,255,0) 72%);box-shadow:0 0 9px rgba(220,240,255,.85);opacity:'+(0.6+Math.random()*0.4);
+    layer.appendChild(f);
+    const dur=3600+Math.random()*2600, delay=Math.random()*1500;
+    const sway=(Math.random()*10-5).toFixed(1);
+    if(f.animate){
+      f.animate([{transform:'translate3d(0,-10vh,0) rotate(0deg)',opacity:0},{opacity:1,offset:.08},{transform:'translate3d('+sway+'vw,52vh,0) rotate(160deg)',offset:.5},{transform:'translate3d(-'+sway+'vw,108vh,0) rotate(320deg)',opacity:.9}],
+        {duration:dur,delay:delay,iterations:Math.ceil(5000/dur),easing:'linear',fill:'both'});
+    }
+  }
+  setTimeout(function(){ layer.style.opacity='0' },4200);
+  setTimeout(function(){ if(layer&&layer.parentNode)layer.parentNode.removeChild(layer) },5000);
+  if(navigator.vibrate){try{navigator.vibrate(8)}catch(e){}}
+}
 function burst(effect){
+  if(effect==='rain'){ rainFx(); return }
+  if(effect==='snow'){ snowFx(); return }
   if(effect==='plants'){ plantsFx(); return }
   if(effect==='fireworks'){ fireworksFx(); return }
   const room=document.querySelector('.room'); if(!room)return;
