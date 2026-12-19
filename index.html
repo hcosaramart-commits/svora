@@ -416,7 +416,7 @@ button:active,.btn:active,.ghost:active,.danger:active,.warnbtn:active,.dmrow:ac
 <div id="stkSheet" class="sheet hidden">
  <div class="sheet-in">
   <div class="sheet-bar"></div>
-  <div class="between"><b>Stickers</b><button class="ghost sm" onclick="closeStickers()">Fermer</button></div>
+  <div class="between"><b>Cadeaux du live</b><button class="ghost sm" onclick="closeStickers()">Fermer</button></div>
   <div class="muted">Chaque sticker envoyé donne de la Dopamine à l’hôte du live et déclenche son animation.</div>
   <div id="stkList" class="shopgrid" style="margin-top:12px"></div>
  </div>
@@ -1214,7 +1214,7 @@ function viewRoom(u){
   }
   h+='<div class="bar">'+
      '<button class="ico" onclick="sendHeart()" title="J’aime" style="margin-left:auto">❤️</button>'+
-     '<button class="ico" onclick="openStickerSheet(\''+l.id+'\')" title="Cadeau">🎁</button>'+
+     '<button class="ico" onclick="openStickerSheet(\''+l.id+'\')" title="Cadeaux" style="color:#fff"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.6 3.2h2.3l2.5 11.9h11.2l2.1-8.4H6.2"/></svg></button>'+
      '<button class="ico" onclick="shareLive()" title="Partager">🔗</button></div>';
   h+='<div class="hearts" id="hearts"></div>';
   h+='</div></div>';
@@ -1547,14 +1547,7 @@ function shopCard(u){
     else act='<button class="btn sm" onclick="buyFrame(\''+f.id+'\')">Acheter</button>';
     return '<div class="shopitem">'+dot+'<b>'+esc(f.name)+'</b><div class="price">'+ptxt+'</div><div style="height:8px"></div>'+act+'</div>';
   }).join('');
-  h+='</div><label>Stickers</label><div class="shopgrid">';
-  h+=STICKERS.map(function(s){
-    const owned=(u.stickers||[]).indexOf(s.id)>=0;
-    return '<div class="shopitem"><div style="font-size:30px">'+s.emoji+'</div><b>'+esc(s.name)+'</b>'+
-      '<div class="price">'+s.price+' ⚡ · +'+s.dop+' à l’hôte</div><div style="height:8px"></div>'+
-      (owned?'<span class="badge ok">possédé</span>':'<button class="btn sm" onclick="buySticker(\''+s.id+'\')">Acheter</button>')+'</div>';
-  }).join('');
-  h+='</div></div>';
+  h+='</div><div class="muted" style="margin-top:10px">Les stickers et cadeaux s’envoient pendant un live, avec le caddie blanc : tu paies en ⚡ au moment de l’envoi.</div></div>';
   return h;
 }
 
@@ -1654,19 +1647,21 @@ function openStickerSheet(lid){
   stkLive=lid;
   const box=document.getElementById('stkList'); if(!box)return;
   box.innerHTML=STICKERS.map(function(s){
-    const owned=(u.stickers||[]).indexOf(s.id)>=0;
     return '<div class="shopitem"><div style="font-size:30px">'+s.emoji+'</div><b>'+esc(s.name)+'</b>'+
-      '<div class="price">'+(owned?('−'+s.price+' ⚡ · +'+s.dop+' à l’hôte'):'à acheter')+'</div><div style="height:8px"></div>'+
-      (owned?'<button class="btn sm" onclick="sendSticker(\''+s.id+'\')">Envoyer</button>'
-            :'<button class="ghost sm" onclick="closeStickers();go(\'profile\')">Boutique</button>')+'</div>';
+      '<div class="price">'+s.price+' ⚡ · +'+s.dop+' à l’hôte</div><div style="height:8px"></div>'+
+      '<button class="btn sm" onclick="sendSticker(\''+s.id+'\')">Envoyer</button></div>';
   }).join('');
-  document.getElementById('stkSheet').classList.remove('hidden');
+  const sh=document.getElementById('stkSheet');
+  if(sh){
+    const m=sh.querySelector('.muted');
+    if(m)m.innerHTML='Choisis un cadeau : le montant en ⚡ est débité de ton solde et l’hôte reçoit la Dopamine.<br>Ton solde : <b>'+dopTxt(u)+' ⚡</b>';
+  }
+  if(sh)sh.classList.remove('hidden');
 }
 function closeStickers(){const el=document.getElementById('stkSheet');if(el)el.classList.add('hidden')}
 function sendSticker(sid){
   const u=me(), s=stickerOf(sid), l=S.lives.find(x=>x.id===stkLive);
   if(!u||!s||!l)return;
-  if((u.stickers||[]).indexOf(sid)<0){toast('Achète ce sticker dans ta boutique');return}
   if(!payDop(u,s.price)){toast('Pas assez de Dopamine');return}
   const host=user(l.host);
   if(host&&host.id!==u.id)addDop(host,s.dop);
@@ -2299,13 +2294,13 @@ function delComment(cid){
 function replySticker(sid){
   const u=me(), p=S.posts.find(x=>x.id===psId), s=stickerOf(sid);
   if(!u||!p||!s)return;
-  if((u.stickers||[]).indexOf(sid)<0){toast('Sticker non possédé');return}
+  if(!payDop(u,s.price)){toast('Pas assez de Dopamine');return}
   p.comments=p.comments||[];
   p.comments.push({id:uid(),author:u.id,text:'',sticker:sid,at:now()});
   addNotif(p.author,'comment',u.name+' t’a envoyé le sticker '+s.name,'post:'+p.id);
   save(); psRender();
   const c=document.getElementById('cmt_'+p.id); if(c)c.textContent=p.comments.length;
-  toast('Sticker envoyé');
+  toast('Sticker envoyé · −'+s.price+' ⚡');
 }
 function fillPsStickers(){
   const sb=document.getElementById('psStk'); if(!sb)return;
