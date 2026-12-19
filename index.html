@@ -537,14 +537,14 @@ function uid(){return Math.random().toString(36).slice(2,9)}
 /* ===================== DOPAMINE / BOUTIQUE ===================== */
 const FRAMES=[
   {id:'',name:'Aucun cadre',price:0,ring:''},
-  {id:'violet',name:'Néon violet',price:150,ring:'0 0 0 3px #7c4dff,0 0 16px #7c4dff'},
-  {id:'rose',name:'Néon rose',price:150,ring:'0 0 0 3px #ff2d78,0 0 16px #ff2d78'},
-  {id:'gold',name:'Or massif',price:400,ring:'0 0 0 3px #ffd166,0 0 20px #ffb020'},
-  {id:'fire',name:'Braise',price:250,ring:'0 0 0 3px #ff6b3d,0 0 20px #ff3d00'},
-  {id:'ice',name:'Glace',price:250,ring:'0 0 0 3px #4dd0ff,0 0 20px #00b0ff'},
-  {id:'toxic',name:'Toxique',price:600,ring:'0 0 0 3px #9dff3d,0 0 22px #39ff14'},
-  {id:'rainbow',name:'Arc-en-ciel',price:900,ring:'0 0 0 3px #ff4d9d,0 0 18px #7c4dff'},
-  {id:'legend',name:'Légende',price:1500,ring:'0 0 0 4px #fff,0 0 24px #a78bfa'},
+  {id:'violet',name:'Néon violet',price:30,ring:'0 0 0 3px #7c4dff,0 0 16px #7c4dff'},
+  {id:'rose',name:'Néon rose',price:30,ring:'0 0 0 3px #ff2d78,0 0 16px #ff2d78'},
+  {id:'gold',name:'Or massif',price:90,ring:'0 0 0 3px #ffd166,0 0 20px #ffb020'},
+  {id:'fire',name:'Braise',price:45,ring:'0 0 0 3px #ff6b3d,0 0 20px #ff3d00'},
+  {id:'ice',name:'Glace',price:45,ring:'0 0 0 3px #4dd0ff,0 0 20px #00b0ff'},
+  {id:'toxic',name:'Toxique',price:70,ring:'0 0 0 3px #9dff3d,0 0 22px #39ff14'},
+  {id:'rainbow',name:'Arc-en-ciel',price:90,ring:'0 0 0 3px #ff4d9d,0 0 18px #7c4dff'},
+  {id:'legend',name:'Légende',price:120,ring:'0 0 0 4px #fff,0 0 24px #a78bfa'},
   {id:'melon',name:'Pastèque rétro',price:0,code:'GAZA',pat:'repeating-conic-gradient(from 0deg,#2f9e57 0 13deg,#0f1c14 13deg 15deg,#ff4d6d 15deg 32deg,#0f1c14 32deg 34deg,#ffd166 34deg 36deg)'},
   {id:'kebab',name:'Kebab dansant',price:0,code:'TR',orbit:true,glow:'drop-shadow(0 0 8px rgba(255,153,51,.75))'}
 ];
@@ -561,7 +561,8 @@ const STICKERS=[
   {id:'alien',name:'Alien',emoji:'👽',price:35,dop:18,effect:'alien'},
   {id:'star',name:'Étoiles',emoji:'⭐',price:15,dop:8,effect:'stars'},
   {id:'clown',name:'Clown',emoji:'🤡',price:12,dop:6,effect:'clown'},
-  {id:'pear',name:'Poire légendaire',emoji:'🍐',price:100,dop:100,effect:'pear'}
+  {id:'pear',name:'Poire légendaire',emoji:'🍐',price:100,dop:100,effect:'pear'},
+  {id:'fireworks',name:"Feu d'artifice",emoji:'🎆',price:80,dop:70,effect:'fireworks'}
 ];
 function frameOf(id){return FRAMES.find(f=>f.id===id)||FRAMES[0]}
 function stickerOf(id){return STICKERS.find(s=>s.id===id)||null}
@@ -1586,7 +1587,46 @@ function playLegend(from){
   document.body.appendChild(el);
   setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},4400);
 }
+function fireworksFx(){
+  const room=document.querySelector('.room')||document.body;
+  let layer=document.getElementById('fwLayer');
+  if(!layer){layer=document.createElement('div');layer.id='fwLayer';layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:9';room.appendChild(layer)}
+  const colors=['#ffd166','#ff4d6d','#7c4dff','#4dd0ff','#39ff14','#ffffff','#ff9f1c'];
+  const flash=document.createElement('div');
+  flash.style.cssText='position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.72),rgba(255,255,255,0) 68%);opacity:0;transition:opacity .28s';
+  layer.appendChild(flash);
+  requestAnimationFrame(function(){flash.style.opacity='1';setTimeout(function(){flash.style.opacity='0'},240);setTimeout(function(){if(flash.parentNode)flash.remove()},760)});
+  for(let b=0;b<9;b++){
+    setTimeout(function(){
+      const bx=12+Math.random()*76, by=10+Math.random()*55;
+      const holder=document.createElement('div');
+      holder.style.cssText='position:absolute;left:'+bx+'%;top:'+by+'%;width:0;height:0';
+      layer.appendChild(holder);
+      const cnt=20;
+      for(let i=0;i<cnt;i++){
+        const p=document.createElement('i');
+        const col=colors[Math.floor(Math.random()*colors.length)];
+        p.style.cssText='position:absolute;width:6px;height:6px;border-radius:50%;background:'+col+';box-shadow:0 0 9px '+col+';left:0;top:0;display:block';
+        holder.appendChild(p);
+        const ang=(Math.PI*2*i)/cnt+Math.random()*0.35;
+        const rad=38+Math.random()*74;
+        const dx=Math.cos(ang)*rad, dy=Math.sin(ang)*rad;
+        if(p.animate){
+          p.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale(.35)',opacity:0}],
+            {duration:850+Math.random()*550,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'});
+        }else{
+          p.style.transition='transform 1s ease-out,opacity 1s';
+          setTimeout(function(){p.style.transform='translate('+dx+'px,'+dy+'px)';p.style.opacity='0'},25);
+        }
+      }
+      setTimeout(function(){if(holder.parentNode)holder.remove()},1900);
+    }, b*210);
+  }
+  setTimeout(function(){ if(layer&&!layer.children.length&&layer.parentNode) layer.parentNode.removeChild(layer) }, 4600);
+  if(navigator.vibrate){try{navigator.vibrate([14,45,14])}catch(e){}}
+}
 function burst(effect){
+  if(effect==='fireworks'){ fireworksFx(); return }
   const room=document.querySelector('.room'); if(!room)return;
   let layer=document.getElementById('fxLayer');
   if(!layer){layer=document.createElement('div');layer.className='fx';layer.id='fxLayer';room.appendChild(layer)}
@@ -1635,6 +1675,7 @@ function sendSticker(sid){
   addNotif(l.host,'comment',u.name+' t’a envoyé le sticker '+s.name+' (+'+s.dop+' Dopamine)','live:'+l.id);
   save(); closeStickers();
   if(s.effect==='pear')playLegend(u.name); else burst(s.effect);
+  if(s.effect==='fireworks')toast('🎆 Feu d\'artifice envoyé !');
   toast('Sticker envoyé · −'+s.price+' ⚡');
   const list=document.getElementById('cmtList');
   if(list){
