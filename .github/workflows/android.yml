@@ -1,4 +1,4 @@
-# Inclut le son SAÃF (saif.mp3) dans l'APK
+# Inclut le son SAÏF et la neige rythmée dans l'APK
 name: Build Android APK
 on:
   push:
