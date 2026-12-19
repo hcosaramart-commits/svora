@@ -500,7 +500,17 @@ async function sbWrite(doc){
 }
 function sbSchedule(){
   if(SB_PUSH_T)clearTimeout(SB_PUSH_T);
-  SB_PUSH_T=setTimeout(function(){SB_PUSH_T=null;const d=docOf(S);SB_LAST=JSON.stringify(d);sbWrite(d)},500);
+  SB_PUSH_T=setTimeout(function(){
+    SB_PUSH_T=null;const d=docOf(S);SB_LAST=JSON.stringify(d);
+    sbWrite(d).then(function(okk){
+      if(!okk&&!sbSchedule._warned){sbSchedule._warned=true;setTimeout(function(){toast('Envoi au serveur impossible : les changements restent sur cet appareil')},300)}
+    });
+  },500);
+}
+async function sbFlush(){
+  if(SB_PUSH_T){clearTimeout(SB_PUSH_T);SB_PUSH_T=null}
+  const d=docOf(S); SB_LAST=JSON.stringify(d);
+  return await sbWrite(d);
 }
 /* ---------- MEMBRES EN LIGNE (présence) ---------- */
 let PRES={};
@@ -615,7 +625,9 @@ function load(){
 }
 function save(){
   try{const copy={};for(const k in S)copy[k]=S[k];copy.session=null;
-    localStorage.setItem(KEY,JSON.stringify(copy));sbSchedule();return true}
+    const js=JSON.stringify(copy);
+    if(js.length>3200000&&!save._big){save._big=true;setTimeout(function(){toast('Le fil est très lourd : supprime quelques anciennes vidéos')},400)}
+    localStorage.setItem(KEY,js);sbSchedule();return true}
   catch(e){
     if(!save._warned){save._warned=true;
       try{setTimeout(function(){toast('Mémoire du navigateur bloquée : les changements ne seront pas gardés')},80)}catch(x){}}
@@ -1066,7 +1078,12 @@ function pickPostVideo(){
     // affiche
     try{ v.currentTime=0.1; await new Promise(function(r){v.onseeked=r;setTimeout(r,1200)}); ctx.drawImage(v,0,0,W,H); }catch(e){}
     let poster='';
-    try{ poster=c.toDataURL('image/jpeg',0.55) }catch(e){}
+    try{
+      const pw=180, ph=Math.round(pw*H/W/2)*2;
+      const pc=document.createElement('canvas'); pc.width=pw; pc.height=ph;
+      pc.getContext('2d').drawImage(c,0,0,pw,ph);
+      poster=pc.toDataURL('image/jpeg',0.42);
+    }catch(e){}
     postVideo={blob:blob,dur:dur,poster:poster,mime:blob.type||'video/webm'};
     setVideoPreview();
     toast('Vidéo prête ('+Math.round(blob.size/1024)+' Ko)');
@@ -1989,6 +2006,7 @@ function adminPurge(id){
   const t=user(id); if(!t||t.role==='admin')return;
   if(!confirm('Supprimer définitivement le compte de '+t.name+' et tout son contenu ? Action irréversible.'))return;
   S.users=S.users.filter(function(x){return x.id!==id});
+  S.posts.filter(function(p){return p.author===id}).forEach(function(p){addTomb(p.id)});
   S.posts=S.posts.filter(function(p){return p.author!==id});
   S.lives=S.lives.filter(function(l){return l.host!==id});
   S.notifs=(S.notifs||[]).filter(function(n){return n.to!==id});
@@ -2044,6 +2062,9 @@ async function pullRemote(){
   const u0=sess?user(sess):null;
   const unread0=u0?unreadCount(u0):0;
   const remote=r.doc;
+  if(!Array.isArray(remote.tomb))remote.tomb=[];
+  if(S&&Array.isArray(S.tomb)){ S.tomb.forEach(function(id){ if(remote.tomb.indexOf(id)<0)remote.tomb.push(id) }) }
+  if(remote.tomb.length&&Array.isArray(remote.posts)){ remote.posts=remote.posts.filter(function(p){return remote.tomb.indexOf(p.id)<0}) }
   if(!Array.isArray(remote.notifs))remote.notifs=[];
   if(S&&Array.isArray(S.notifs)&&S.notifs.length){
     const seen={}; remote.notifs.forEach(n=>{seen[n.id]=1});
@@ -2097,6 +2118,13 @@ try{
     if(useRemote){ S=remote.doc; SB_TS=remote.updated_at||null; SB_LAST=JSON.stringify(remote.doc); S.session=null; }
   }
   if(!useRemote){ await sbWrite(docOf(S)); }
+  try{
+    if(!Array.isArray(S.tomb))S.tomb=[];
+    if(remote&&remote.doc&&Array.isArray(remote.doc.tomb)){remote.doc.tomb.forEach(function(id){if(S.tomb.indexOf(id)<0)S.tomb.push(id)})}
+    S.tomb=S.tomb.slice(-400);
+    prunePosts();
+  }catch(e){}
+  setTimeout(shrinkPosters,1800);
   try{ migrate(); }catch(e){}
   if(S.session&&!user(S.session))S.session=null;
   render();
@@ -2319,13 +2347,43 @@ function carScroll(el){
   const dots=el.parentNode?el.parentNode.querySelector('.pdots'):null;
   if(dots)[].forEach.call(dots.children,function(d,k){d.classList.toggle('on',k===i)});
 }
+function tombHas(id){ return !!(S&&Array.isArray(S.tomb)&&S.tomb.indexOf(id)>=0) }
+function addTomb(id){ if(!S)return; if(!Array.isArray(S.tomb))S.tomb=[]; if(S.tomb.indexOf(id)<0)S.tomb.push(id); if(S.tomb.length>400)S.tomb=S.tomb.slice(-400) }
+function prunePosts(){ if(!S||!Array.isArray(S.tomb)||!S.tomb.length)return; if(Array.isArray(S.posts))S.posts=S.posts.filter(function(p){return S.tomb.indexOf(p.id)<0}) }
+function shrinkPosters(){
+  if(!S||!Array.isArray(S.posts))return;
+  S.posts.forEach(function(p){
+    if(p&&p.video&&typeof p.video.poster==='string'&&p.video.poster.length>14000&&p.video.poster.indexOf('data:')===0){
+      var img=new Image();
+      img.onload=function(){
+        try{
+          var pw=160, ph=Math.round(pw*img.height/img.width/2)*2;
+          var c2=document.createElement('canvas'); c2.width=pw; c2.height=ph;
+          c2.getContext('2d').drawImage(img,0,0,pw,ph);
+          p.video.poster=c2.toDataURL('image/jpeg',0.4);
+          save();
+        }catch(e){}
+      };
+      img.src=p.video.poster;
+    }
+  });
+}
 function deletePost(id){
   const u=me(), p=S.posts.find(x=>x.id===id); if(!u||!p)return;
   if(p.author!==u.id&&u.role!=='admin')return;
   if(!confirm('Supprimer définitivement cette publication ?'))return;
+  addTomb(id);
   S.posts=S.posts.filter(x=>x.id!==id);
   S.notifs=(S.notifs||[]).filter(n=>!n.link||n.link!=='post:'+id);
-  save(); closePost(); render(); toast('Publication supprimée');
+  [].slice.call(document.querySelectorAll('[data-mzbox]')).forEach(function(b){b.innerHTML='';b.dataset.on='0'});
+  save(); closePost(); render();
+  try{
+    fetch(SB_URL+'/rest/v1/sv_state?id=eq.'+encodeURIComponent('vid_'+id),{method:'DELETE',headers:SB_H}).catch(function(){});
+  }catch(e){}
+  sbFlush().then(function(okk){
+    if(okk){toast('Publication supprimée')}
+    else{toast('Supprimée sur ce téléphone, serveur injoignable : réessaie dans un instant')}
+  });
 }
 function openCompose(){
   postImages=[];
