@@ -2347,6 +2347,7 @@ function carScroll(el){
   const dots=el.parentNode?el.parentNode.querySelector('.pdots'):null;
   if(dots)[].forEach.call(dots.children,function(d,k){d.classList.toggle('on',k===i)});
 }
+let DEL_ARM=null;
 function tombHas(id){ return !!(S&&Array.isArray(S.tomb)&&S.tomb.indexOf(id)>=0) }
 function addTomb(id){ if(!S)return; if(!Array.isArray(S.tomb))S.tomb=[]; if(S.tomb.indexOf(id)<0)S.tomb.push(id); if(S.tomb.length>400)S.tomb=S.tomb.slice(-400) }
 function prunePosts(){ if(!S||!Array.isArray(S.tomb)||!S.tomb.length)return; if(Array.isArray(S.posts))S.posts=S.posts.filter(function(p){return S.tomb.indexOf(p.id)<0}) }
@@ -2371,7 +2372,14 @@ function shrinkPosters(){
 function deletePost(id){
   const u=me(), p=S.posts.find(x=>x.id===id); if(!u||!p)return;
   if(p.author!==u.id&&u.role!=='admin')return;
-  if(!confirm('Supprimer définitivement cette publication ?'))return;
+  if(typeof DEL_ARM==='undefined'||DEL_ARM!==id){
+    try{DEL_ARM=id}catch(e){}
+    toast('Appuie encore sur 🗑 pour confirmer la suppression');
+    setTimeout(function(){ try{ if(DEL_ARM===id)DEL_ARM=null }catch(e){} },4000);
+    return;
+  }
+  try{DEL_ARM=null}catch(e){}
+  [].slice.call(document.querySelectorAll('video')).forEach(function(v){try{v.pause();v.removeAttribute('src')}catch(e){}});
   addTomb(id);
   S.posts=S.posts.filter(x=>x.id!==id);
   S.notifs=(S.notifs||[]).filter(n=>!n.link||n.link!=='post:'+id);
