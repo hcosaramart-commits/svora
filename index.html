@@ -565,7 +565,8 @@ const STICKERS=[
   {id:'star',name:'Étoiles',emoji:'⭐',price:15,dop:8,effect:'stars'},
   {id:'clown',name:'Clown',emoji:'🤡',price:12,dop:6,effect:'clown'},
   {id:'pear',name:'Poire légendaire',emoji:'🍐',price:100,dop:100,effect:'pear'},
-  {id:'fireworks',name:"Feu d'artifice",emoji:'🎆',price:80,dop:70,effect:'fireworks'}
+  {id:'fireworks',name:"Feu d'artifice",emoji:'🎆',price:80,dop:70,effect:'fireworks'},
+  {id:'plants',name:'Plantes qui poussent',emoji:'🌱',price:99,dop:97,effect:'plants'}
 ];
 function frameOf(id){return FRAMES.find(f=>f.id===id)||FRAMES[0]}
 function stickerOf(id){return STICKERS.find(s=>s.id===id)||null}
@@ -1683,7 +1684,48 @@ function fireworksFx(){
   setTimeout(function(){ if(layer&&!layer.children.length&&layer.parentNode) layer.parentNode.removeChild(layer) }, 4600);
   if(navigator.vibrate){try{navigator.vibrate([14,45,14])}catch(e){}}
 }
+function plantsFx(){
+  const room=document.querySelector('.room')||document.body;
+  let layer=document.getElementById('plantLayer');
+  if(layer&&layer.parentNode)layer.parentNode.removeChild(layer);
+  layer=document.createElement('div');
+  layer.id='plantLayer';
+  layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:9;transition:opacity .8s';
+  room.appendChild(layer);
+  const emo=['🌱','🌿','🍀','🌾','🌵','🌴','☘️'];
+  for(let i=0;i<13;i++){
+    const sp=document.createElement('span');
+    sp.textContent=emo[Math.floor(Math.random()*emo.length)];
+    const size=22+Math.random()*30;
+    sp.style.cssText='position:absolute;bottom:-8px;left:'+(3+Math.random()*90)+'%;font-size:'+size+'px;transform-origin:bottom center;opacity:0;filter:drop-shadow(0 0 10px rgba(57,255,20,.4))';
+    layer.appendChild(sp);
+    const dur=2300+Math.random()*1500, delay=Math.random()*900;
+    if(sp.animate){
+      sp.animate([
+        {transform:'scale(.05) translateY(16px)',opacity:0},
+        {transform:'scale(1.1) translateY(0)',opacity:1,offset:.82},
+        {transform:'scale(1) translateY(0)',opacity:1}
+      ],{duration:dur,delay:delay,easing:'cubic-bezier(.2,.9,.3,1)',fill:'forwards'});
+    }else{
+      sp.style.transition='transform '+dur+'ms cubic-bezier(.2,.9,.3,1) '+delay+'ms,opacity '+dur+'ms linear '+delay+'ms';
+      setTimeout(function(){sp.style.transform='scale(1)';sp.style.opacity='1'},20);
+    }
+    if(Math.random()>0.45){
+      setTimeout(function(){
+        const fl=document.createElement('span');
+        fl.textContent=Math.random()>0.5?'🌸':'🌼';
+        fl.style.cssText='position:absolute;bottom:'+(18+Math.random()*40)+'px;left:'+(6+Math.random()*86)+'%;font-size:'+(12+Math.random()*10)+'px;opacity:0;transition:opacity .5s';
+        layer.appendChild(fl);
+        setTimeout(function(){fl.style.opacity='1'},30);
+      }, 2200+Math.random()*1300);
+    }
+  }
+  setTimeout(function(){layer.style.opacity='0'},4150);
+  setTimeout(function(){ if(layer&&layer.parentNode)layer.parentNode.removeChild(layer) },5050);
+  if(navigator.vibrate){try{navigator.vibrate(10)}catch(e){}}
+}
 function burst(effect){
+  if(effect==='plants'){ plantsFx(); return }
   if(effect==='fireworks'){ fireworksFx(); return }
   const room=document.querySelector('.room'); if(!room)return;
   let layer=document.getElementById('fxLayer');
@@ -1736,6 +1778,7 @@ function sendSticker(sid){
   save(); closeStickers();
   if(s.effect==='pear')playLegend(u.name); else burst(s.effect);
   if(s.effect==='fireworks')toast('🎆 Feu d\'artifice envoyé !');
+  if(s.effect==='plants')toast('🌱 Plantes envoyées !');
   toast('Sticker envoyé · −'+s.price+' ⚡');
   const list=document.getElementById('cmtList');
   if(list){
