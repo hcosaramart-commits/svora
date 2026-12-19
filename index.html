@@ -444,6 +444,9 @@ button:active,.btn:active,.ghost:active,.danger:active,.warnbtn:active,.dmrow:ac
   <label>Vidéo du post (15 s maximum)</label>
   <label class="ghost" style="display:block;text-align:center;text-transform:none;letter-spacing:0;cursor:pointer;margin:0"><span style="font-size:16px">▶</span> Choisir une vidéo<input id="postVideo" type="file" accept="video/*" style="display:none" onchange="pickPostVideo()"/></label>
   <div id="postVideoPreview"></div>
+  <label>Son du post (MP3, 15 s)</label>
+  <label class="ghost" style="display:block;text-align:center;text-transform:none;letter-spacing:0;cursor:pointer;margin:0"><span style="font-size:16px">♪</span> Importer un MP3<input id="postAudio" type="file" accept="audio/*,.mp3" style="display:none" onchange="pickPostAudio()"/></label>
+  <div id="postAudioPreview"></div>
   <button class="btn" style="width:100%;margin-top:12px" onclick="createPost()">Publier</button>
  </div>
 </div>
@@ -906,7 +909,7 @@ function viewFeed(u){
       '</div>'+
       '<div class="tinfo">'+
         '<button class="tname" onclick="openProfile(\''+esc(p.author)+'\')">@'+esc(p.author)+'</button>'+
-        (p.video?videoBlock(p):'')+(p.text?'<div class="tcap">'+esc(p.text)+'</div>':'')+
+        (p.video?videoBlock(p):'')+(p.audio?audioChip(p):'')+(p.text?'<div class="tcap">'+esc(p.text)+'</div>':'')+
         '<div class="tmeta">'+ago(p.at)+' · '+subsOf(a)+' abonnés</div>'+
         '<button class="treply" onclick="openPost(\''+p.id+'\')">Répondre…</button>'+
       '</div></section>';
@@ -959,6 +962,66 @@ function ytIdFrom(v){
   if(m)return m[1];
   if(/^[A-Za-z0-9_-]{11}$/.test(v))return v;
   return '';
+}
+let postAudio=null;
+let AUD_EL=null, AUD_T=null;
+function setAudioPreview(){
+  const box=document.getElementById('postAudioPreview'); if(!box)return;
+  if(!postAudio){box.innerHTML='';return}
+  box.innerHTML='<div class="muted" style="margin:6px 0">♪ '+esc(postAudio.name)+' · '+Math.round(postAudio.blob.size/1024)+' Ko · lecture de 15 s <button class="ghost sm" style="padding:2px 9px;border-radius:10px" onclick="clearPostAudio()">✕</button></div>';
+}
+function clearPostAudio(){ postAudio=null; setAudioPreview(); const i=document.getElementById('postAudio'); if(i)i.value='' }
+function pickPostAudio(){
+  const inp=document.getElementById('postAudio');
+  if(!inp||!inp.files||!inp.files.length)return;
+  const f=inp.files[0]; inp.value='';
+  if(f.size>3500000){toast('MP3 trop lourd (3,5 Mo max)');return}
+  if(!(f.type&&f.type.indexOf('audio')===0)&&!/\.mp3$/i.test(f.name||'')){toast('Choisis un fichier MP3');return}
+  postAudio={blob:f,name:f.name||'son.mp3'};
+  setAudioPreview(); toast('Son prêt');
+}
+function savePostAudio(pid){
+  if(!postAudio)return;
+  const b=postAudio.blob;
+  const fr=new FileReader();
+  fr.onload=function(){
+    const s=String(fr.result||''); const b64=s.indexOf(',')>=0?s.slice(s.indexOf(',')+1):s;
+    sbRowSave('aud_'+pid,{b64:b64,mime:b.type||'audio/mpeg',at:Date.now()}).then(function(okk){
+      if(!okk)toast('Son non envoyé au serveur : il reste sur cet appareil');
+    });
+  };
+  fr.readAsDataURL(b);
+}
+function audioChip(p){
+  if(!p||!p.audio)return '';
+  return '<button type="button" data-aud="'+p.id+'" onclick="event.stopPropagation();togglePostAudio(this)" style="display:inline-flex;align-items:center;gap:7px;margin:8px 0 2px;padding:7px 13px;border-radius:999px;border:1px solid #7c4dff66;background:#7c4dff22;color:#f2f1f7;font-size:12px;font-weight:700;cursor:pointer">\u266a '+esc(p.audio.name||'Son du post')+' · 15 s</button><div data-audbox="1" style="display:block"></div>';
+}
+async function togglePostAudio(btn){
+  const box=btn.nextElementSibling; if(!box)return;
+  if(box.dataset.on==='1'){
+    try{ if(AUD_EL)AUD_EL.pause() }catch(e){}
+    clearTimeout(AUD_T); box.innerHTML=''; box.dataset.on='0'; return;
+  }
+  [].slice.call(document.querySelectorAll('[data-audbox]')).forEach(function(b){b.innerHTML='';b.dataset.on='0'});
+  const pid=btn.getAttribute('data-aud');
+  const p=S.posts.find(function(x){return x.id===pid}); if(!p||!p.audio)return;
+  box.innerHTML='<div class="muted" style="margin:4px 0 6px">Chargement du son…</div>';
+  const doc=await sbRowGet(p.audio.row||('aud_'+pid));
+  if(!doc||!doc.b64){ box.innerHTML=''; toast('Son indisponible pour le moment'); return }
+  try{
+    const bin=atob(doc.b64);
+    const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([bytes],{type:doc.mime||'audio/mpeg'}));
+    AUD_EL=new Audio(url); AUD_EL.play().catch(function(){});
+    box.innerHTML='<div class="muted" style="margin:4px 0 6px">♪ son du post en lecture · 15 s</div>';
+    box.dataset.on='1';
+    clearTimeout(AUD_T);
+    AUD_T=setTimeout(function(){
+      try{ if(AUD_EL)AUD_EL.pause() }catch(e){}
+      if(box){box.innerHTML='';box.dataset.on='0'}
+    },15000);
+  }catch(e){ box.innerHTML=''; toast('Lecture impossible') }
 }
 let postVideo=null;
 function setVideoPreview(){
@@ -1101,12 +1164,14 @@ async function togglePostVideo(btn){
 }
 function createPost(){
   const u=me(), tx=val('postText').trim();
-  if(tx.length<2&&!postImages.length&&!postVideo){toast('Écris un texte ou choisis une photo');return}
+  if(tx.length<2&&!postImages.length&&!postVideo&&!postAudio){toast('Écris un texte ou choisis une photo');return}
   const np={id:uid(),author:u.id,text:tx,images:postImages.slice(),image:postImages[0]||null,likes:[],comments:[],at:now()};
   if(postVideo)np.video={dur:Math.round(postVideo.dur),poster:postVideo.poster||'',row:'vid_'+np.id,mime:postVideo.mime};
+  if(postAudio)np.audio={row:'aud_'+np.id,name:postAudio.name};
   S.posts.push(np);
   postImages=[];
   if(postVideo){savePostVideo(np.id);postVideo=null;setVideoPreview();}
+  if(postAudio){savePostAudio(np.id);postAudio=null;setAudioPreview();}
   const t=document.getElementById('postText'); if(t)t.value='';
   closeCompose(); save(); go('feed'); toast('Publication envoyée');
 }
@@ -2263,7 +2328,7 @@ function openPost(id){
   if(sp)sp.innerHTML='<div style="display:flex;gap:10px;align-items:center;margin:10px 0">'+ava(a,40)+
     '<div><div class="name">'+esc(a.name)+'</div><div class="muted">@'+esc(p.author)+' · '+ago(p.at)+'</div></div></div>'+
     (p.text?'<div style="font-size:14px;margin-bottom:8px">'+esc(p.text)+'</div>':'')+
-    (p.image?'<img class="pimg" src="'+p.image+'" alt=""/>':'')+(p.video?videoBlock(p):'');
+    (p.image?'<img class="pimg" src="'+p.image+'" alt=""/>':'')+(p.video?videoBlock(p):'')+(p.audio?audioChip(p):'');
   psRender();
   const el=document.getElementById('postSheet'); if(el)el.classList.remove('hidden');
 }
@@ -2369,6 +2434,7 @@ function deletePost(id){
   save(); closePost(); render();
   try{
     fetch(SB_URL+'/rest/v1/sv_state?id=eq.'+encodeURIComponent('vid_'+id),{method:'DELETE',headers:SB_H}).catch(function(){});
+    fetch(SB_URL+'/rest/v1/sv_state?id=eq.'+encodeURIComponent('aud_'+id),{method:'DELETE',headers:SB_H}).catch(function(){});
   }catch(e){}
   sbFlush().then(function(okk){
     if(okk){toast('Publication supprimée')}
@@ -2381,6 +2447,7 @@ function openCompose(){
   const pv=document.getElementById('postPreview'); if(pv)pv.innerHTML='';
   const t=document.getElementById('postText'); if(t)t.value='';
   postVideo=null; setVideoPreview();
+  postAudio=null; setAudioPreview();
   const el=document.getElementById('compose'); if(el)el.classList.remove('hidden');
 }
 function closeCompose(){ const el=document.getElementById('compose'); if(el)el.classList.add('hidden'); }
