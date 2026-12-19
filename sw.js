@@ -1,4 +1,4 @@
-const CACHE='sv-shell-v8';
+const CACHE='sv-shell-v9';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-180.png','./logo.png','./saif.mp3'];
 self.addEventListener('install',function(e){
   self.skipWaiting();
