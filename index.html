@@ -390,11 +390,14 @@ background:linear-gradient(140deg,#33285a,#1b1828);border:1px solid rgba(255,255
 .pfm-btn{width:100%;position:relative;z-index:1}
 .pfm-tag{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 8px 2px 6px;border-radius:999px;background:rgba(124,77,255,.16);border:1px solid rgba(124,77,255,.36);color:#c3aaff;font-size:11px;font-weight:600;line-height:1.3;vertical-align:1px}
 .pfm-tag svg{width:13px;height:13px}
+#pfmSnow{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:35;visibility:hidden;opacity:0;transition:opacity .35s ease}
+#pfmSnow.on{visibility:visible;opacity:1}
 </style>
 </head>
 <body>
 <div id="toast"></div>
 <audio id="pfmAudio" src="saif.mp3" loop preload="auto" playsinline></audio>
+<canvas id="pfmSnow" aria-hidden="true"></canvas>
 <button id="pfmStop" class="pfm-stop" type="button" onclick="stopProfileSound(true)" aria-label="Arrêter le son du profil" title="Arrêter le son" aria-hidden="true">ツ</button>
 <div id="callUI" class="hidden">
   <video id="callRemote" playsinline autoplay></video>
@@ -619,7 +622,7 @@ function soundCard(u){
   h+='<div class="pfm-track"><span class="pfm-disc"></span>'+
      '<div class="grow"><b>SAÏF</b><div class="pfm-len">Piste exclusive · 19 secondes</div></div>'+
      '<span class="pfm-eq"><i></i><i></i><i></i><i></i></span></div>';
-  h+='<p class="pfm-desc">Quand quelqu’un ouvre ton profil, la musique se lance toute seule. Pour l’arrêter, il touche le bouton <span class="pfm-key">ツ</span> en haut à droite.</p>';
+  h+='<p class="pfm-desc">Quand quelqu’un ouvre ton profil, la musique se lance toute seule et la neige se met à tomber sur son rythme. Pour l’arrêter, il touche le bouton <span class="pfm-key">ツ</span> en haut à droite.</p>';
   if(active)h+='<button class="ghost sm pfm-btn" onclick="soundSet(false)">Retirer le son de mon profil</button>';
   else h+='<button class="btn pfm-btn" onclick="soundSet(true)">Mettre le son sur mon profil</button>';
   h+='</div>';
@@ -632,6 +635,7 @@ function pfmShow(on){
   b.setAttribute('aria-hidden',on?'false':'true');
 }
 function pfmAudioStop(){
+  pfmSnowStop();
   const a=pfmEl(); if(!a)return;
   try{a.pause()}catch(e){}
   try{a.currentTime=0}catch(e){}
@@ -662,7 +666,7 @@ function pfmTryPlay(reset){
   if(reset){try{a.currentTime=0}catch(e){}}
   let p=null;
   try{p=a.play()}catch(e){PFM.blocked=true;pfmArm();return}
-  if(p&&p.then)p.then(function(){PFM.blocked=false}).catch(function(){PFM.blocked=true;pfmArm()});
+  if(p&&p.then)p.then(function(){PFM.blocked=false;if(PFM.playing&&!PFM.stopped)pfmSnowStart()}).catch(function(){PFM.blocked=true;pfmArm()});
 }
 function pfmSync(){
   const t=pfmTarget();
@@ -672,6 +676,7 @@ function pfmSync(){
     return;
   }
   if(PFM.uid!==t.id){
+    pfmSnowStop();
     PFM.uid=t.id; PFM.stopped=false; PFM.blocked=false; PFM.playing=true;
     document.body.classList.add('pfm-live');
     pfmShow(true);
@@ -680,6 +685,7 @@ function pfmSync(){
     return;
   }
   if(PFM.stopped){
+    pfmSnowStop();
     PFM.playing=false;
     pfmShow(false);
     document.body.classList.remove('pfm-live');
@@ -701,9 +707,217 @@ function stopProfileSound(tap){
 }
 document.addEventListener('visibilitychange',function(){
   const a=pfmEl(); if(!a)return;
-  if(document.hidden){ if(PFM.playing&&!a.paused){try{a.pause()}catch(e){}} }
+  if(document.hidden){ if(PFM.playing&&!a.paused){try{a.pause()}catch(e){}} pfmSnowStop(); }
   else if(PFM.playing&&PFM.uid&&!PFM.stopped&&a.paused){ pfmTryPlay(false); }
 });
+
+
+/* ---------- NEIGE DU PROFIL — SYNCHRONISÉE SUR LE SON ---------- */
+const PFM_SCORE={"hz":50.11,"dur":19.225,"full":[0,0,0,0,0,0,0,0,5,22,34,41,44,54,57,43,43,46,50,52,52,52,47,47,53,54,61,68,63,62,63,56,44,38,40,40,41,41,35,39,47,49,45,44,42,33,31,37,41,36,39,39,48,53,50,47,40,38,39,46,55,51,41,38,42,46,49,48,44,53,52,49,51,51,55,57,58,64,63,59,64,67,56,49,52,58,64,65,52,51,62,58,54,59,64,68,84,90,73,69,74,82,88,87,91,92,85,81,79,79,71,67,80,86,74,71,72,76,85,88,87,79,76,80,77,73,58,57,66,57,41,37,43,51,51,54,61,59,59,60,62,60,53,61,58,48,52,40,42,56,56,51,44,42,51,55,53,49,47,44,49,63,73,62,65,76,92,91,88,89,79,91,97,95,89,63,59,71,64,64,74,87,90,83,90,98,99,96,88,83,77,81,85,92,88,84,73,75,82,70,62,62,47,43,58,59,68,78,80,73,57,60,70,56,47,48,43,51,59,69,71,66,47,29,25,26,28,28,30,43,55,53,43,38,32,34,38,41,41,37,36,35,33,31,28,27,29,35,40,50,47,41,40,35,33,35,42,62,74,67,66,74,69,57,61,50,41,43,44,40,42,56,54,46,45,46,46,41,36,38,34,36,37,37,47,57,57,54,52,57,64,54,51,57,56,61,68,73,69,65,61,57,65,66,61,67,62,61,57,45,53,64,63,57,43,38,37,31,31,31,32,29,35,49,56,55,48,41,34,33,35,32,33,39,45,52,50,47,43,50,56,63,53,45,51,59,73,64,51,49,72,87,67,55,73,92,93,78,68,67,69,66,75,75,69,78,69,68,69,81,91,86,75,68,57,56,57,52,59,65,68,74,65,61,58,48,56,56,52,62,58,56,51,51,56,56,51,59,56,49,44,48,54,45,39,39,45,56,65,60,55,51,52,49,46,46,40,38,35,39,47,43,37,38,47,51,57,55,43,41,39,32,26,23,23,23,27,36,41,30,18,14,15,18,24,32,37,40,41,41,39,35,27,26,27,25,25,23,22,22,21,23,23,21,21,31,68,89,87,83,77,78,73,71,81,86,79,77,69,66,70,66,69,68,65,70,67,64,66,63,62,55,54,56,56,61,64,62,63,62,60,59,56,55,53,49,46,42,40,41,40,40,40,45,51,50,51,50,46,42,38,39,40,40,38,36,36,43,49,45,34,28,27,26,28,48,82,80,72,71,83,79,74,74,76,81,79,80,77,72,76,74,71,75,73,70,68,64,67,69,67,66,57,62,57,55,58,52,50,44,41,45,47,61,62,62,61,58,59,64,68,70,70,63,60,51,43,44,35,37,42,40,37,35,43,49,50,57,65,68,57,52,56,54,47,39,40,43,43,45,63,71,60,51,53,62,60,50,43,40,42,47,47,40,38,41,35,31,34,37,40,41,41,47,44,41,36,29,31,34,36,35,34,34,31,30,29,29,30,29,30,32,33,35,34,33,33,34,34,34,37,40,48,56,56,48,39,36,36,35,33,35,42,50,54,61,63,62,62,61,58,62,57,52,42,45,50,57,58,58,60,58,51,50,56,66,70,63,57,55,53,51,46,38,35,28,23,22,17,19,33,54,57,47,35,33,45,53,57,58,67,88,95,85,78,84,91,86,85,64,71,91,92,75,72,82,79,69,74,78,77,72,59,57,48,57,74,74,74,65,58,65,63,60,49,47,52,52,50,60,60,59,53,48,47,46,45,53,53,51,52,53,47,42,41,40,36,34,32,32,31,31,31,31,35,39,35,30,27,26,29,28,31,47,52,45,40,37,39,45,45,42,42,38,36,36,31,29,31,29,29,29,33,32,28,28,34,39,42,43,45,43,41,39,39,41,37,34,30,28,27,27,26,25,25,38,70,92,94,92,86,92,86,80,78,79,78,80,81,76,78,75,75,74,69,70,71,69,70,66,65,66,64,66,59,44,35,34,33,31,20,15,14,15,20,35,49,46,41,40,37,35,38,45,43,34,35,38,37,28,19,15,14,14,17,29,41,42,40,41,46,45,43,38,36,45,80,97,95,86,93,87,70,73,89,94,85,81,84,73,70,73,69,82,86,82,71,52,54,60,59,68,67,67,69,63,65,55,50,51,48,49,55,52,52,61,55,51,53,56,54,53,60,65,65,60,51,46,38,32,33,35,38],"low":[0,0,0,0,0,0,0,0,4,16,25,32,35,45,56,41,37,43,44,47,43,42,42,40,45,39,43,41,33,38,43,36,29,26,30,30,33,37,24,23,28,31,25,25,27,24,18,18,17,19,30,29,29,32,24,23,18,20,20,27,38,29,29,27,27,31,31,37,30,42,42,37,28,31,44,50,47,60,52,52,52,50,48,42,38,44,63,64,48,43,54,58,51,56,60,61,57,80,70,59,65,79,86,92,93,95,90,85,81,79,78,67,74,83,73,66,69,68,82,88,82,78,74,78,79,74,62,53,59,59,42,33,42,47,48,51,59,53,44,43,47,41,34,43,55,44,48,30,28,38,40,33,24,22,27,23,21,20,22,22,28,47,59,35,32,48,82,87,83,87,76,89,98,99,93,72,65,72,72,67,75,89,93,92,96,97,98,93,80,85,72,72,75,92,90,75,76,76,79,77,61,61,42,36,53,51,55,69,75,68,62,59,61,42,34,42,38,45,47,51,54,51,32,17,13,19,24,26,25,29,29,26,25,25,20,20,19,18,20,16,15,16,15,14,12,11,12,11,17,33,32,23,29,23,14,14,19,34,65,63,51,57,58,56,56,37,23,28,32,31,36,50,48,36,31,37,38,36,29,30,23,21,22,20,22,26,28,25,29,40,46,54,42,43,42,38,47,52,44,45,45,41,46,48,48,47,42,48,52,44,39,41,29,27,28,24,20,17,16,14,15,16,16,16,15,22,26,23,17,16,21,24,21,20,23,34,37,38,31,40,50,59,47,29,21,33,57,47,37,39,59,75,69,55,65,87,95,82,61,59,65,66,73,77,75,79,67,54,58,79,89,86,71,67,57,54,60,53,54,58,63,72,68,61,61,49,53,57,47,59,56,50,37,35,45,46,29,27,33,37,39,43,53,46,34,29,34,41,40,32,30,26,27,29,35,41,37,32,25,26,35,33,27,20,18,22,34,41,30,26,28,27,17,12,12,14,13,10,8,7,6,5,5,6,8,8,6,5,5,6,6,6,6,5,3,2,3,5,5,4,3,3,3,3,4,10,34,71,86,86,72,75,76,74,81,92,87,80,72,65,69,64,62,67,66,70,69,61,67,65,51,49,51,56,56,53,55,54,52,51,47,48,45,40,42,38,38,38,37,41,40,38,39,36,36,34,28,29,29,30,30,27,28,27,24,25,23,23,22,21,22,21,21,20,19,28,54,74,73,71,83,81,73,75,75,80,82,79,78,73,74,77,70,76,78,69,70,66,68,71,64,61,54,58,59,57,58,52,48,45,41,42,47,51,47,51,43,39,40,46,55,52,49,37,38,39,37,40,30,35,37,40,33,31,36,33,27,30,41,50,45,35,35,42,42,37,37,38,34,26,27,43,42,41,46,41,36,37,32,24,28,33,33,25,24,33,30,22,20,20,20,17,14,16,16,15,14,13,10,8,7,8,6,7,5,6,7,6,8,9,9,7,5,6,7,7,8,11,13,12,10,8,9,9,8,8,9,9,12,12,10,10,15,15,13,15,20,28,40,44,35,31,35,40,36,29,26,32,31,24,23,28,31,27,23,28,36,41,36,26,25,31,31,21,17,13,13,18,14,10,7,8,9,12,15,14,24,27,27,20,27,57,85,77,64,67,85,83,82,58,65,86,93,83,77,80,79,62,72,82,76,72,58,50,34,49,64,67,67,58,50,58,60,56,51,50,49,51,48,51,50,44,46,42,41,41,37,34,32,32,36,34,30,29,28,29,28,27,27,25,25,25,22,24,24,24,23,21,21,19,19,19,19,23,19,17,17,16,15,14,13,11,10,10,8,8,7,7,6,5,4,4,5,7,7,9,11,11,11,9,7,7,6,6,8,9,8,6,5,4,3,3,4,6,6,9,31,70,91,91,80,90,89,81,74,77,77,77,81,78,77,77,72,74,67,64,69,66,66,64,50,52,57,59,56,32,10,5,5,6,5,4,4,4,4,4,4,3,3,3,3,3,7,13,13,13,13,12,12,8,4,2,2,2,4,8,11,11,15,16,14,11,16,25,29,30,51,88,95,84,87,86,64,72,91,96,89,81,88,84,72,77,77,83,90,80,79,57,54,64,63,71,70,62,66,64,62,53,46,50,49,46,55,54,46,53,44,40,44,46,48,36,31,34,37,34,32,32,29,24,26,33,35],"high":[0,0,0,0,0,0,0,0,2,10,18,21,22,24,29,48,60,51,45,50,51,46,37,32,39,54,70,92,92,68,49,45,41,37,36,33,31,35,37,40,43,53,58,57,49,43,45,73,84,60,50,34,32,43,48,52,56,54,57,58,62,55,41,34,37,41,44,42,40,41,54,70,89,90,79,70,62,50,42,41,37,34,30,28,30,37,36,32,33,35,35,35,33,30,31,35,36,33,30,35,34,33,34,35,33,29,28,27,26,27,29,29,32,33,36,35,33,32,39,61,83,69,44,39,40,34,31,29,32,32,32,35,34,37,39,45,38,29,27,32,39,45,57,66,54,46,51,37,33,36,40,38,36,45,60,46,38,45,49,51,52,55,72,90,91,89,71,68,75,52,36,35,34,27,22,23,24,24,22,21,19,18,18,21,21,19,18,19,22,31,42,45,42,37,35,31,28,29,37,39,40,41,42,41,40,40,44,44,39,38,41,53,87,90,62,44,38,37,45,52,50,40,30,25,25,23,21,21,25,27,27,24,23,28,34,40,41,42,46,44,40,35,30,28,26,27,33,40,43,46,50,53,64,76,82,84,83,83,82,84,71,60,48,46,47,45,39,36,39,44,48,52,43,40,44,44,40,41,41,38,39,50,50,46,50,56,62,65,73,78,80,76,70,63,52,46,42,44,45,49,43,38,41,40,60,90,90,65,60,61,55,55,57,52,43,42,36,31,31,32,32,31,31,33,35,37,38,47,60,64,63,57,45,38,37,41,41,45,55,63,55,51,50,53,57,61,64,59,44,36,37,29,24,25,28,28,31,30,30,28,25,23,23,22,21,20,21,20,21,21,23,23,22,24,31,44,47,41,33,26,28,27,22,23,25,28,32,38,41,40,37,38,40,39,37,39,54,88,92,66,40,28,25,26,28,29,28,26,28,33,39,48,47,42,35,29,30,34,57,82,89,83,61,41,33,35,43,33,28,28,31,40,45,47,44,39,36,33,33,30,22,18,22,37,44,44,46,50,51,46,42,43,54,74,80,71,61,42,30,29,29,31,30,29,30,33,35,30,26,34,43,42,39,34,29,29,35,45,48,46,38,34,35,29,24,22,23,23,26,49,84,81,64,50,39,31,25,22,22,29,42,51,49,45,42,40,34,27,21,21,23,21,29,43,47,52,54,55,49,42,55,77,91,92,83,70,54,53,56,49,33,25,21,19,25,32,27,29,38,47,40,40,43,40,31,26,26,30,35,39,32,30,27,30,42,58,65,67,59,48,43,52,50,39,33,38,56,60,52,46,43,36,27,25,28,27,29,34,36,34,30,42,81,90,67,42,28,27,30,33,42,48,48,51,49,40,31,28,27,29,29,27,28,27,28,34,34,34,38,38,36,35,32,31,38,52,63,60,50,54,70,69,55,44,35,33,30,35,48,47,41,40,42,42,40,40,39,42,58,63,60,63,65,67,65,55,45,35,34,28,27,28,29,29,29,31,38,44,34,29,31,37,40,48,48,43,42,40,40,44,52,54,48,39,61,91,95,78,61,55,66,91,93,71,49,52,82,93,76,56,49,47,47,51,68,74,84,67,64,65,59,47,46,52,55,47,28,16,15,28,43,59,62,47,39,40,54,67,64,59,58,53,54,57,56,52,50,48,45,44,44,40,35,35,32,33,34,33,35,30,35,40,37,36,37,36,32,30,30,30,29,27,27,26,26,26,27,40,53,46,35,32,29,25,24,28,46,86,94,72,48,46,53,53,49,45,34,27,26,28,33,49,55,54,49,40,29,23,22,29,44,38,34,35,34,38,47,41,36,36,42,53,53,48,42,32,26,25,26,27,25,31,49,52,50,43,36,36,42,48,48,47,47,44,43,45,42,36,31,31,33,33,32,33,32,33,34,27,25,33,37,34,42,46,51,49,43,41,41,38,33,31,30,27,26,25,24,23,26,45,79,72,46,34,31,27,24,22,19,15,14,14,14,13,13,15,19,24,30,41,56,61,71,92,92,66,52,54,50,36,24,21,20,18,21,28,40,45,40,36,36,33,28,25,30,35,27,18,19,20,21,28,35,34,30,29,28,24,19,20,24,28,32,34,40,36,26,20,19,21,23,26,27,25,25,28,28,25,24,23,28,36,37,34,33,32,32,31,31,30,33,50,79,90,77,52,44,41,36,30,27,24,20],"beats":[[0.28,0.35],[1,0.35],[1.2,0.35],[1.5,0.35],[1.74,0.35],[1.94,0.35],[2.37,0.35],[2.71,0.35],[2.87,0.35],[3.33,0.67],[3.63,0.35],[3.85,0.35],[4.15,0.35],[4.39,0.35],[4.59,0.36],[4.97,0.35],[5.15,0.62],[5.41,0.35],[5.81,0.35],[6.23,0.35],[6.47,0.36],[7.1,0.51],[7.38,0.43],[7.6,0.35],[7.88,0.35],[8.14,0.35],[8.28,0.35],[8.52,0.35],[8.74,0.35],[9.34,0.93],[9.48,0.35],[9.68,0.35],[10.7,0.75],[11.43,0.35],[11.57,0.35],[11.79,0.35],[11.95,0.35],[12.19,0.38],[12.41,0.35],[13.23,0.35],[13.89,0.35],[14.21,0.51],[14.41,0.79],[14.61,0.43],[14.77,0.35],[14.91,0.4],[15.84,0.35],[16.72,1],[17.22,0.35],[17.48,0.46],[17.62,0.35],[17.9,0.35],[18.1,0.82],[18.26,0.39],[18.44,0.35],[18.58,0.35],[18.96,0.35]]};
+let SNOW={on:false,raf:0,lastTs:0,w:0,h:0,dpr:1,ctx:null,flakes:[],sparks:[],rings:[],beat:0,level:0,prevT:0,nextBeat:0,sprites:null};
+function pfmSnowSprite(type,color){
+  const c=document.createElement('canvas'); c.width=128; c.height=128;
+  const g=c.getContext('2d'); if(!g)return c;
+  g.translate(64,64); g.lineCap='round'; g.lineJoin='round';
+  const R=50;
+  g.strokeStyle=color; g.fillStyle=color; g.shadowColor=color; g.shadowBlur=9;
+  function branch(r,len,ang){
+    const a=ang*Math.PI/180;
+    g.beginPath(); g.moveTo(0,-r); g.lineTo(Math.sin(a)*len,-(r+Math.cos(a)*len)); g.stroke();
+  }
+  if(type===2){
+    g.lineWidth=2.9;
+    for(let k=0;k<6;k++){
+      g.save(); g.rotate(Math.PI/3*k);
+      g.beginPath(); g.moveTo(0,0); g.lineTo(0,-R*0.96); g.stroke();
+      if(k%2===0){ g.beginPath(); g.moveTo(0,-R*0.46); g.lineTo(6,-R*0.60); g.stroke(); g.beginPath(); g.moveTo(0,-R*0.46); g.lineTo(-6,-R*0.60); g.stroke(); }
+      g.restore();
+    }
+  }else{
+    g.lineWidth=type===0?3.15:2.55;
+    if(type===1){
+      g.beginPath();
+      for(let k=0;k<6;k++){const a=Math.PI/3*k; const x=Math.cos(a)*11,y=Math.sin(a)*11; if(k===0)g.moveTo(x,y); else g.lineTo(x,y);}
+      g.closePath(); g.stroke();
+    }
+    for(let k=0;k<6;k++){
+      g.save(); g.rotate(Math.PI/3*k);
+      g.beginPath(); g.moveTo(0,type===1?-11:0); g.lineTo(0,-R); g.stroke();
+      if(type===0){
+        branch(R*0.34,R*0.24,55); branch(R*0.34,R*0.24,-55);
+        branch(R*0.58,R*0.19,55); branch(R*0.58,R*0.19,-55);
+        branch(R*0.79,R*0.11,55); branch(R*0.79,R*0.11,-55);
+      }else{
+        branch(R*0.42,R*0.20,50); branch(R*0.42,R*0.20,-50);
+        branch(R*0.68,R*0.16,50); branch(R*0.68,R*0.16,-50);
+        g.beginPath(); g.moveTo(0,-R); g.lineTo(-4,-R+7); g.lineTo(0,-R+13); g.lineTo(4,-R+7); g.closePath(); g.fill();
+      }
+      g.restore();
+    }
+  }
+  g.shadowBlur=0; g.fillStyle=color;
+  g.beginPath(); g.arc(0,0,type===1?4.6:3.3,0,Math.PI*2); g.fill();
+  return c;
+}
+function pfmSnowSprites(){
+  if(SNOW.sprites)return;
+  const cols=['#f8fcff','#d4ebff','#b5d9ff','#e6d8ff'];
+  const sp=[];
+  for(let t=0;t<3;t++){sp[t]=cols.map(function(c){return pfmSnowSprite(t,c)})}
+  SNOW.sprites=sp;
+}
+function pfmSnowSize(){
+  const c=document.getElementById('pfmSnow'); if(!c||!c.getContext)return false;
+  SNOW.w=Math.max(1,window.innerWidth||360);
+  SNOW.h=Math.max(1,window.innerHeight||640);
+  SNOW.dpr=Math.min(2,window.devicePixelRatio||1);
+  c.width=Math.round(SNOW.w*SNOW.dpr); c.height=Math.round(SNOW.h*SNOW.dpr);
+  SNOW.ctx=c.getContext('2d'); if(!SNOW.ctx)return false;
+  try{SNOW.ctx.setTransform(SNOW.dpr,0,0,SNOW.dpr,0,0)}catch(e){}
+  return true;
+}
+function pfmSnowMake(){
+  const W=SNOW.w,H=SNOW.h;
+  const n=Math.max(46,Math.min(118,Math.round(W*H/6200)));
+  const arr=[];
+  for(let i=0;i<n;i++){
+    const depth=0.22+0.78*Math.pow(Math.random(),1.6);
+    let type=depth<0.45?(Math.random()<0.62?2:0):(Math.random()<0.58?0:(depth>0.78?1:2));
+    const rr=Math.random(); let ci=rr<0.56?0:(rr<0.78?1:(rr<0.92?2:3));
+    arr.push({x:Math.random()*W,y:Math.random()*H,depth:depth,size:13+depth*38,vy:20+depth*62,wind:(Math.random()*2-1)*14,
+      swAmp:6+depth*26,swFreq:0.35+Math.random()*0.95,ph:Math.random()*6.283,rot:Math.random()*6.283,
+      vr:(Math.random()*2-1)*(0.22+depth*0.8),alpha:0.42+depth*0.52,gx:0,gy:0,tw:0.6+Math.random()*1.9,tp:Math.random()*6.283,
+      spr:SNOW.sprites[type][ci]});
+  }
+  SNOW.flakes=arr;
+}
+function pfmSnowAt(arr,t){
+  const x=t*PFM_SCORE.hz; let i=Math.floor(x); if(i<0)i=0; if(i>=arr.length-1)return arr[arr.length-1]/99;
+  const f=x-i; return (arr[i]*(1-f)+arr[i+1]*f)/99;
+}
+function pfmSnowBeat(s){
+  const W=SNOW.w,H=SNOW.h,cx=W*0.5,cy=H*0.42;
+  const power=0.30+0.70*s;
+  if(power>SNOW.beat)SNOW.beat=power;
+  for(let i=0;i<SNOW.flakes.length;i++){
+    const f=SNOW.flakes[i], dx=f.x-cx, dy=f.y-cy, d=Math.sqrt(dx*dx+dy*dy)+1, near=1/(1+d/230);
+    f.gx+=dx/d*(95+165*s)*f.depth*near;
+    f.gy+=dy/d*(55+80*s)*f.depth*near - s*30*f.depth;
+  }
+  SNOW.rings.push({life:0,dur:0.72+0.25*(1-s),s:s});
+  const nb=Math.round(6+s*13);
+  for(let i=0;i<nb;i++){
+    const ang=Math.random()*Math.PI*2, rad=Math.min(W,H)*(0.06+Math.random()*0.12);
+    const sp=Math.random()<0.7?SNOW.sprites[2][2]:SNOW.sprites[2][3];
+    SNOW.sparks.push({x:cx+Math.cos(ang)*rad,y:cy+Math.sin(ang)*rad*0.72,vx:Math.cos(ang)*(70+200*Math.random())*(0.65+s*0.55),
+      vy:Math.sin(ang)*(55+140*Math.random())*(0.65+s*0.45)-15,life:0,max:0.5+Math.random()*0.45,size:7+Math.random()*12,
+      rot:Math.random()*6.283,vr:(Math.random()*2-1)*3.4,spr:sp});
+  }
+}
+function pfmSnowStart(){
+  const a=pfmEl(); if(!a||a.paused||!PFM.playing||PFM.stopped)return;
+  if(SNOW.on)return;
+  const c=document.getElementById('pfmSnow'); if(!c||!c.getContext)return;
+  pfmSnowSprites();
+  if(!SNOW.ctx||!SNOW.w||!SNOW.h){ if(!pfmSnowSize())return; }
+  pfmSnowMake();
+  SNOW.on=true; SNOW.lastTs=0; SNOW.beat=0; SNOW.level=0; SNOW.sparks=[]; SNOW.rings=[];
+  const t=a.currentTime||0; SNOW.prevT=t; SNOW.nextBeat=0;
+  while(SNOW.nextBeat<PFM_SCORE.beats.length&&PFM_SCORE.beats[SNOW.nextBeat][0]<t)SNOW.nextBeat++;
+  c.classList.add('on');
+  SNOW.raf=window.requestAnimationFrame(pfmSnowFrame);
+}
+function pfmSnowStop(){
+  if(SNOW.raf){try{window.cancelAnimationFrame(SNOW.raf)}catch(e){} SNOW.raf=0;}
+  SNOW.on=false; SNOW.beat=0; SNOW.level=0; SNOW.sparks=[]; SNOW.rings=[];
+  const c=document.getElementById('pfmSnow');
+  if(c){ c.classList.remove('on'); if(SNOW.ctx&&SNOW.w&&SNOW.h){try{SNOW.ctx.clearRect(0,0,SNOW.w,SNOW.h)}catch(e){}} }
+}
+function pfmSnowFrame(ts){
+  if(!SNOW.on)return;
+  const a=pfmEl(); if(!a||a.paused){pfmSnowStop();return;}
+  const ctx=SNOW.ctx; if(!ctx){pfmSnowStop();return;}
+  const W=SNOW.w,H=SNOW.h;
+  if(!SNOW.lastTs)SNOW.lastTs=ts;
+  let dt=(ts-SNOW.lastTs)/1000; SNOW.lastTs=ts;
+  if(!(dt>0)||dt>0.06)dt=0.016;
+  const t=a.currentTime||0;
+  if(t<SNOW.prevT-0.5){SNOW.nextBeat=0;SNOW.sparks=[];SNOW.rings=[];}
+  SNOW.prevT=t;
+  while(SNOW.nextBeat<PFM_SCORE.beats.length&&t>=PFM_SCORE.beats[SNOW.nextBeat][0]){
+    const b=PFM_SCORE.beats[SNOW.nextBeat];
+    if(t-b[0]<0.45)pfmSnowBeat(b[1]);
+    SNOW.nextBeat++;
+  }
+  const lvl=pfmSnowAt(PFM_SCORE.full,t), bass=pfmSnowAt(PFM_SCORE.low,t), hi=pfmSnowAt(PFM_SCORE.high,t);
+  SNOW.level+=(lvl-SNOW.level)*Math.min(1,dt*11);
+  SNOW.beat*=Math.exp(-dt*4.4);
+  const beat=SNOW.beat, level=SNOW.level;
+  ctx.clearRect(0,0,W,H);
+  /* lueur qui respire avec le son */
+  const ga=Math.min(0.125,0.018+beat*0.085+level*0.022);
+  const gr=ctx.createRadialGradient(W*0.5,H*0.36,0,W*0.5,H*0.36,Math.max(W,H)*0.82);
+  gr.addColorStop(0,'rgba(172,204,255,'+ga.toFixed(3)+')');
+  gr.addColorStop(0.5,'rgba(124,77,255,'+(ga*0.55).toFixed(3)+')');
+  gr.addColorStop(1,'rgba(124,77,255,0)');
+  ctx.fillStyle=gr; ctx.fillRect(0,0,W,H);
+  /* flocons */
+  const speed=1+beat*1.6+level*0.38, damp=Math.exp(-dt*2.7);
+  for(let i=0;i<SNOW.flakes.length;i++){
+    const f=SNOW.flakes[i];
+    f.gx*=damp; f.gy*=damp;
+    f.ph+=dt*f.swFreq*(1+beat*0.9);
+    f.x+=(f.wind+Math.sin(f.ph)*f.swAmp*(0.62+beat*1.25))*dt+f.gx*dt;
+    f.y+=f.vy*speed*dt+f.gy*dt;
+    f.rot+=f.vr*(1+beat*2.4)*dt;
+    const lim=f.size*0.5+4;
+    if(f.y>H+lim){f.y=-lim;f.x=Math.random()*W;f.gx=0;f.gy=0}
+    else if(f.y<-lim*4){f.y=H+lim}
+    if(f.x<-lim)f.x=W+lim; else if(f.x>W+lim)f.x=-lim;
+    const tw=0.80+0.20*Math.sin(ts*0.0052*f.tw+f.tp);
+    let al=f.alpha*(0.72+0.30*level+0.42*beat+0.10*hi)*tw;
+    if(al>1)al=1;
+    ctx.globalAlpha=al;
+    ctx.save(); ctx.translate(f.x,f.y); ctx.rotate(f.rot);
+    const sz=f.size*(1+beat*0.42*f.depth+level*0.10);
+    ctx.drawImage(f.spr,-sz*0.5,-sz*0.5,sz,sz);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+  /* ondes de gel sur les temps forts */
+  ctx.save(); ctx.globalCompositeOperation='lighter';
+  for(let i=SNOW.rings.length-1;i>=0;i--){
+    const r=SNOW.rings[i]; r.life+=dt; const p=r.life/r.dur;
+    if(p>=1){SNOW.rings.splice(i,1);continue}
+    const rad=18+(Math.max(W,H)*0.62)*Math.pow(p,0.62);
+    const al=r.s*Math.pow(1-p,1.6)*0.30;
+    ctx.strokeStyle='rgba(196,226,255,'+al.toFixed(3)+')';
+    ctx.lineWidth=1.1+3.1*(1-p); ctx.shadowColor='rgba(160,205,255,.9)'; ctx.shadowBlur=14;
+    ctx.beginPath(); ctx.arc(W*0.5,H*0.42,rad,0,Math.PI*2); ctx.stroke();
+  }
+  /* éclats projetés au rythme */
+  for(let i=SNOW.sparks.length-1;i>=0;i--){
+    const sp=SNOW.sparks[i]; sp.life+=dt; const p=sp.life/sp.max;
+    if(p>=1){SNOW.sparks.splice(i,1);continue}
+    const dr=Math.exp(-dt*2.3);
+    sp.vx*=dr; sp.vy=sp.vy*dr+22*dt;
+    sp.x+=sp.vx*dt; sp.y+=sp.vy*dt; sp.rot+=sp.vr*dt;
+    const al=Math.pow(1-p,1.25)*0.95;
+    ctx.globalAlpha=al;
+    ctx.save(); ctx.translate(sp.x,sp.y); ctx.rotate(sp.rot);
+    const sz=sp.size*(0.75+0.55*Math.sin(Math.min(1,p*1.6)*Math.PI*0.5));
+    ctx.drawImage(sp.spr,-sz*0.5,-sz*0.5,sz,sz);
+    ctx.restore();
+  }
+  ctx.restore(); ctx.globalAlpha=1;
+  SNOW.raf=window.requestAnimationFrame(pfmSnowFrame);
+}
+window.addEventListener('resize',function(){ if(!SNOW.on)return; if(pfmSnowSize())pfmSnowMake(); });
+(function(){ const a=document.getElementById('pfmAudio'); if(!a||!a.addEventListener)return;
+  a.addEventListener('playing',function(){ if(PFM.playing&&!PFM.stopped)pfmSnowStart(); });
+  a.addEventListener('pause',function(){ pfmSnowStop(); });
+})();
+
 
 
 /* ===================== DOPAMINE / BOUTIQUE ===================== */
