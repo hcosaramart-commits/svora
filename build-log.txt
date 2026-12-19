@@ -1,31 +1,31 @@
 == result ==
-total 3868
-drwxr-xr-x 2 runner runner    4096 Dec 18 14:20 .
-drwxr-xr-x 3 runner runner    4096 Dec 18 14:20 ..
--rw-r--r-- 1 runner runner 3944641 Dec 18 14:20 app-debug.apk
--rw-r--r-- 1 runner runner     381 Dec 18 14:20 output-metadata.json
+total 4240
+drwxr-xr-x 2 runner runner    4096 Dec 19 11:57 .
+drwxr-xr-x 3 runner runner    4096 Dec 19 11:57 ..
+-rw-r--r-- 1 runner runner 4327212 Dec 19 11:57 app-debug.apk
+-rw-r--r-- 1 runner runner     381 Dec 19 11:57 output-metadata.json
 == tail ==
-> Task :app:processDebugResources
+> Task :app:compressDebugAssets
+> Task :capacitor-cordova-android-plugins:bundleLibRuntimeToJarDebug
 > Task :app:desugarDebugFileDependencies
-> Task :app:compileDebugJavaWithJavac
 > Task :app:dexBuilderDebug
 > Task :app:processDebugJavaRes NO-SOURCE
 > Task :capacitor-android:processDebugJavaRes NO-SOURCE
 > Task :capacitor-cordova-android-plugins:processDebugJavaRes NO-SOURCE
 > Task :app:mergeDebugJniLibFolders
 > Task :capacitor-android:mergeDebugJniLibFolders
-> Task :app:checkDebugDuplicateClasses
 > Task :capacitor-android:mergeDebugNativeLibs NO-SOURCE
-> Task :app:mergeDebugJavaResource
-> Task :app:mergeDebugGlobalSynthetics
 > Task :capacitor-android:copyDebugJniLibsProjectOnly
 > Task :capacitor-cordova-android-plugins:mergeDebugJniLibFolders
 > Task :capacitor-cordova-android-plugins:mergeDebugNativeLibs NO-SOURCE
 > Task :capacitor-cordova-android-plugins:copyDebugJniLibsProjectOnly
+> Task :app:checkDebugDuplicateClasses
+> Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:mergeDebugJavaResource
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:stripDebugDebugSymbols NO-SOURCE
 > Task :app:mergeLibDexDebug
 > Task :app:mergeProjectDexDebug
-> Task :app:mergeDebugNativeLibs NO-SOURCE
-> Task :app:stripDebugDebugSymbols NO-SOURCE
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
@@ -50,20 +50,18 @@ drwxr-xr-x 3 runner runner    4096 Dec 18 14:20 ..
 > Task :capacitor-cordova-android-plugins:mergeDebugConsumerProguardFiles
 > Task :capacitor-cordova-android-plugins:prepareDebugArtProfile
 > Task :capacitor-cordova-android-plugins:prepareLintJarForPublish
+> Task :capacitor-cordova-android-plugins:mergeDebugJavaResource
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-> Task :capacitor-cordova-android-plugins:mergeDebugJavaResource
 > Task :capacitor-cordova-android-plugins:syncDebugLibJars
 > Task :capacitor-cordova-android-plugins:bundleDebugAar
 > Task :capacitor-cordova-android-plugins:assembleDebug
 
-BUILD SUCCESSFUL in 58s
+BUILD SUCCESSFUL in 54s
 82 actionable tasks: 82 executed
-total 3868
-drwxr-xr-x 2 runner runner    4096 Dec 18 14:20 .
-drwxr-xr-x 3 runner runner    4096 Dec 18 14:20 ..
--rw-r--r-- 1 runner runner 3944641 Dec 18 14:20 app-debug.apk
--rw-r--r-- 1 runner runner     381 Dec 18 14:20 output-metadata.json
-
-[deploy retry 2026-12-18T20:11:32.321Z]
+total 4240
+drwxr-xr-x 2 runner runner    4096 Dec 19 11:57 .
+drwxr-xr-x 3 runner runner    4096 Dec 19 11:57 ..
+-rw-r--r-- 1 runner runner 4327212 Dec 19 11:57 app-debug.apk
+-rw-r--r-- 1 runner runner     381 Dec 19 11:57 output-metadata.json
