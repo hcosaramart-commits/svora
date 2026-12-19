@@ -439,8 +439,18 @@ button:active,.btn:active,.ghost:active,.danger:active,.warnbtn:active,.dmrow:ac
   <label>Légende</label>
   <textarea id="postText" placeholder="Décris ta photo…"></textarea>
   <label>Musique (optionnel)</label>
-  <input id="postMusic" placeholder="Colle un lien YouTube (JUL, etc.)" autocomplete="off" autocapitalize="off" spellcheck="false"/>
-  <div class="muted" style="margin:-2px 0 10px">Une fois publié, appuie sur ♪ pour lancer la musique du post.</div>
+  <input id="postMusic" placeholder="Colle un lien YouTube (JUL, etc.)" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="musicPickUpdate()"/>
+  <div id="musicPick" class="hidden" style="margin:0 0 10px;text-align:left">
+   <div class="muted" id="musicPickInfo" style="margin:0 0 6px"></div>
+   <div class="row" style="gap:8px;margin-bottom:8px;text-align:center">
+    <button type="button" class="ghost sm" onclick="musicShift(-5)">-5 s</button>
+    <button type="button" class="ghost sm" onclick="musicShift(-1)">-1 s</button>
+    <button type="button" class="ghost sm" onclick="musicShift(1)">+1 s</button>
+    <button type="button" class="ghost sm" onclick="musicShift(5)">+5 s</button>
+   </div>
+   <div id="musicPickBox"></div>
+  </div>
+  <div class="muted" style="margin:-2px 0 10px">Choisis l'extrait de 15 s : sur le post, seul le son se lance, la vidéo reste cachée.</div>
   <label>Vidéo du post (15 s maximum)</label>
   <label class="ghost" style="display:block;text-align:center;text-transform:none;letter-spacing:0;cursor:pointer;margin:0"><span style="font-size:16px">▶</span> Choisir une vidéo<input id="postVideo" type="file" accept="video/*" style="display:none" onchange="pickPostVideo()"/></label>
   <div id="postVideoPreview"></div>
@@ -947,9 +957,23 @@ function ytIdFrom(v){
   if(/^[A-Za-z0-9_-]{11}$/.test(v))return v;
   return '';
 }
+let musicStart=0;
+function musicTime(s){ s=Math.max(0,Math.round(s||0)); return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
+function musicPickUpdate(){
+  const el=document.getElementById('postMusic'); const id=ytIdFrom(el?el.value:'');
+  const box=document.getElementById('musicPick'); if(!box)return;
+  if(!id){ box.classList.add('hidden'); return }
+  box.classList.remove('hidden');
+  const s=musicStart, e=s+15;
+  const info=document.getElementById('musicPickInfo');
+  if(info)info.innerHTML='Extrait de 15 s : <b>'+musicTime(s)+'</b> \u2192 <b>'+musicTime(e)+'</b>';
+  const pv=document.getElementById('musicPickBox');
+  if(pv)pv.innerHTML='<iframe src="https://www.youtube.com/embed/'+id+'?start='+s+'&end='+e+'&rel=0" style="width:100%;height:150px;border:0;border-radius:12px;background:#000" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+}
+function musicShift(d){ musicStart=Math.max(0,musicStart+d); musicPickUpdate(); }
 function musicChip(p){
   if(!p||!p.music||!p.music.id)return '';
-  return '<button type="button" data-mz="'+p.id+'" onclick="event.stopPropagation();toggleMusic(this)" style="display:inline-flex;align-items:center;gap:7px;margin:8px 0 2px;padding:7px 13px;border-radius:999px;border:1px solid #7c4dff66;background:#7c4dff22;color:#f2f1f7;font-size:12px;font-weight:700;cursor:pointer">\u266a '+esc(p.music.title||'Musique')+'</button><div data-mzbox="1" style="display:block"></div>';
+  return '<button type="button" data-mz="'+p.id+'" onclick="event.stopPropagation();toggleMusic(this)" style="display:inline-flex;align-items:center;gap:7px;margin:8px 0 2px;padding:7px 13px;border-radius:999px;border:1px solid #7c4dff66;background:#7c4dff22;color:#f2f1f7;font-size:12px;font-weight:700;cursor:pointer">\u266a '+esc(p.music.title||'Musique')+' <span style="opacity:.65;font-weight:500">'+musicTime(Number(p.music.start||0))+' \u2192 '+musicTime(Number(p.music.end||((p.music.start||0)+15)))+'</span></button><div data-mzbox="1" style="display:block"></div>';
 }
 function toggleMusic(btn){
   if(!btn)return;
@@ -958,7 +982,8 @@ function toggleMusic(btn){
   var id=btn.getAttribute('data-mz');
   var p=S.posts.find(function(x){return x.id===id}); if(!p||!p.music)return;
   [].slice.call(document.querySelectorAll('[data-mzbox]')).forEach(function(b){b.innerHTML='';b.dataset.on='0'});
-  box.innerHTML='<div style="position:relative;padding-bottom:56%;height:0;border-radius:14px;overflow:hidden;margin:6px 0 4px;background:#000"><iframe src="https://www.youtube.com/embed/'+p.music.id+'?autoplay=1&playsinline=1&rel=0" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
+  var st=Number(p.music.start||0), en=Number(p.music.end||(st+15));
+  box.innerHTML='<div style="position:fixed;left:-9999px;top:0;width:320px;height:180px;overflow:hidden"><iframe src="https://www.youtube.com/embed/'+p.music.id+'?autoplay=1&start='+st+'&end='+en+'&playsinline=1&rel=0" style="width:320px;height:180px;border:0" allow="autoplay; encrypted-media" allowfullscreen></iframe></div><div class="muted" style="margin:4px 0 6px">♪ extrait de 15 s en lecture · appuie sur ♪ pour couper</div>';
   box.dataset.on='1';
 }
 async function fetchMusicTitle(pid,yid){
@@ -1112,7 +1137,7 @@ function createPost(){
   if(mv.trim()&&!yid){toast('Lien YouTube invalide');return}
   if(tx.length<2&&!postImages.length&&!yid&&!postVideo){toast('Écris un texte ou choisis une photo');return}
   const np={id:uid(),author:u.id,text:tx,images:postImages.slice(),image:postImages[0]||null,likes:[],comments:[],at:now()};
-  if(yid)np.music={id:yid,url:'https://www.youtube.com/watch?v='+yid,title:''};
+  if(yid)np.music={id:yid,url:'https://www.youtube.com/watch?v='+yid,title:'',start:musicStart,end:musicStart+15};
   if(postVideo)np.video={dur:Math.round(postVideo.dur),poster:postVideo.poster||'',row:'vid_'+np.id,mime:postVideo.mime};
   S.posts.push(np);
   postImages=[];
@@ -2308,6 +2333,7 @@ function openCompose(){
   const pv=document.getElementById('postPreview'); if(pv)pv.innerHTML='';
   const t=document.getElementById('postText'); if(t)t.value='';
   const pm=document.getElementById('postMusic'); if(pm)pm.value='';
+  musicStart=0; const mpk=document.getElementById('musicPick'); if(mpk)mpk.classList.add('hidden');
   postVideo=null; setVideoPreview();
   const el=document.getElementById('compose'); if(el)el.classList.remove('hidden');
 }
