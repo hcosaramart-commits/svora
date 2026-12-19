@@ -1,12 +1,12 @@
 == result ==
-total 4240
-drwxr-xr-x 2 runner runner    4096 Dec 19 11:57 .
-drwxr-xr-x 3 runner runner    4096 Dec 19 11:57 ..
--rw-r--r-- 1 runner runner 4327212 Dec 19 11:57 app-debug.apk
--rw-r--r-- 1 runner runner     381 Dec 19 11:57 output-metadata.json
+total 4544
+drwxr-xr-x 2 runner runner    4096 Dec 19 18:52 .
+drwxr-xr-x 3 runner runner    4096 Dec 19 18:52 ..
+-rw-r--r-- 1 runner runner 4639575 Dec 19 18:52 app-debug.apk
+-rw-r--r-- 1 runner runner     381 Dec 19 18:52 output-metadata.json
 == tail ==
 > Task :app:compressDebugAssets
-> Task :capacitor-cordova-android-plugins:bundleLibRuntimeToJarDebug
+> Task :capacitor-android:bundleLibRuntimeToJarDebug
 > Task :app:desugarDebugFileDependencies
 > Task :app:dexBuilderDebug
 > Task :app:processDebugJavaRes NO-SOURCE
@@ -15,35 +15,38 @@ drwxr-xr-x 3 runner runner    4096 Dec 19 11:57 ..
 > Task :app:mergeDebugJniLibFolders
 > Task :capacitor-android:mergeDebugJniLibFolders
 > Task :capacitor-android:mergeDebugNativeLibs NO-SOURCE
+> Task :app:checkDebugDuplicateClasses
 > Task :capacitor-android:copyDebugJniLibsProjectOnly
+> Task :app:mergeDebugJavaResource
+> Task :app:mergeDebugGlobalSynthetics
 > Task :capacitor-cordova-android-plugins:mergeDebugJniLibFolders
 > Task :capacitor-cordova-android-plugins:mergeDebugNativeLibs NO-SOURCE
 > Task :capacitor-cordova-android-plugins:copyDebugJniLibsProjectOnly
-> Task :app:checkDebugDuplicateClasses
-> Task :app:mergeDebugNativeLibs NO-SOURCE
-> Task :app:mergeDebugJavaResource
-> Task :app:mergeDebugGlobalSynthetics
-> Task :app:stripDebugDebugSymbols NO-SOURCE
-> Task :app:mergeLibDexDebug
 > Task :app:mergeProjectDexDebug
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:mergeExtDexDebug
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
 > Task :capacitor-android:stripDebugDebugSymbols NO-SOURCE
 > Task :capacitor-android:copyDebugJniLibsProjectAndLocalJars
-> Task :app:mergeExtDexDebug
 > Task :capacitor-android:extractDebugAnnotations
 > Task :capacitor-android:extractDeepLinksForAarDebug
 > Task :capacitor-android:mergeDebugGeneratedProguardFiles
 > Task :capacitor-android:mergeDebugConsumerProguardFiles
 > Task :capacitor-android:prepareDebugArtProfile
 > Task :capacitor-android:prepareLintJarForPublish
-> Task :capacitor-android:mergeDebugJavaResource
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
 > Task :capacitor-cordova-android-plugins:stripDebugDebugSymbols NO-SOURCE
+> Task :capacitor-android:mergeDebugJavaResource
+> Task :capacitor-cordova-android-plugins:copyDebugJniLibsProjectAndLocalJars
 > Task :capacitor-android:syncDebugLibJars
 > Task :capacitor-android:bundleDebugAar
 > Task :capacitor-android:assembleDebug
-> Task :capacitor-cordova-android-plugins:copyDebugJniLibsProjectAndLocalJars
 > Task :capacitor-cordova-android-plugins:extractDebugAnnotations
 > Task :capacitor-cordova-android-plugins:extractDeepLinksForAarDebug
 > Task :capacitor-cordova-android-plugins:mergeDebugGeneratedProguardFiles
@@ -51,17 +54,14 @@ drwxr-xr-x 3 runner runner    4096 Dec 19 11:57 ..
 > Task :capacitor-cordova-android-plugins:prepareDebugArtProfile
 > Task :capacitor-cordova-android-plugins:prepareLintJarForPublish
 > Task :capacitor-cordova-android-plugins:mergeDebugJavaResource
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
-> Task :app:assembleDebug
 > Task :capacitor-cordova-android-plugins:syncDebugLibJars
 > Task :capacitor-cordova-android-plugins:bundleDebugAar
 > Task :capacitor-cordova-android-plugins:assembleDebug
 
-BUILD SUCCESSFUL in 54s
+BUILD SUCCESSFUL in 1m 16s
 82 actionable tasks: 82 executed
-total 4240
-drwxr-xr-x 2 runner runner    4096 Dec 19 11:57 .
-drwxr-xr-x 3 runner runner    4096 Dec 19 11:57 ..
--rw-r--r-- 1 runner runner 4327212 Dec 19 11:57 app-debug.apk
--rw-r--r-- 1 runner runner     381 Dec 19 11:57 output-metadata.json
+total 4544
+drwxr-xr-x 2 runner runner    4096 Dec 19 18:52 .
+drwxr-xr-x 3 runner runner    4096 Dec 19 18:52 ..
+-rw-r--r-- 1 runner runner 4639575 Dec 19 18:52 app-debug.apk
+-rw-r--r-- 1 runner runner     381 Dec 19 18:52 output-metadata.json
